@@ -16,7 +16,7 @@ from template files in this plugin.
 | [uv](https://docs.astral.sh/uv/) | Package, environment, lock file |
 | [ruff](https://docs.astral.sh/ruff/) | Default rules plus Google-style docstrings (`D`) and pure pytest (`PT`) |
 | [mypy](https://mypy.readthedocs.io) | Default settings |
-| [wemake-python-styleguide](https://wemake-python-styleguide.readthedocs.io) | Default settings, as `make wps` |
+| [wemake-python-styleguide](https://wemake-python-styleguide.readthedocs.io) | Default settings, as `make wps`. Tests are exempt from three rules, as in wemake's own repository |
 | [pytest](https://docs.pytest.org) | Fails below 80% coverage |
 | [pre-commit](https://pre-commit.com) | [gitleaks](https://github.com/gitleaks/gitleaks) and all linters on every commit |
 | GitHub Actions | One job, `check`. Actions are pinned by commit |
@@ -78,8 +78,8 @@ If the project needs a web UI, [new-js-project](../new-js-project/) runs next an
   can make yours private later; on a free plan the protection then stops working.
 - **`main` is protected from you as well.** Every change goes through a pull request with a green
   `check` job. No approval is needed, so you can work alone.
-- **wemake is strict.** Its defaults allow, for example, 7 functions and classes per module,
-  test modules included.
+- **wemake is strict.** Its defaults allow, for example, 7 functions and classes per module and 5
+  local variables per function.
 
 ## Development
 

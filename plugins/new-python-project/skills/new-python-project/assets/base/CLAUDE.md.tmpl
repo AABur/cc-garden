@@ -33,8 +33,8 @@ Run `make check` and show its output before saying that a change is done.
 
 ## Code
 
-- ruff, mypy and wemake-python-styleguide run with their default settings. Where wemake and ruff
-  disagree, wemake wins.
+- ruff, mypy and wemake-python-styleguide run with their default settings; the few additions are in
+  `pyproject.toml` and `.flake8`. Where wemake and ruff disagree, wemake wins.
 - Fix the code instead of silencing a rule. If a rule really does not fit, use a targeted
   `# noqa: <code>` with a reason next to it.
 - Docstrings are in Google style. Tests do not need them.

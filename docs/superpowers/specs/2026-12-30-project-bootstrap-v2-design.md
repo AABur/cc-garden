@@ -130,8 +130,9 @@ Tooling details:
   `convention = "google"`. Tests are exempt from `D`.
 - mypy: no options beyond the paths to check.
 - wemake: `select = WPS` in the flake8 configuration, everything else default. Its documentation
-  states that it is fully compatible with ruff rules and formatting. Any ignore needed by the
-  scaffold itself is listed in the file with its reason.
+  states that it is fully compatible with ruff rules and formatting. Tests are exempt from
+  `WPS202`, `WPS211` and `WPS226`, as in wemake's own repository; otherwise a test module with
+  eight tests would already fail (agreed on 2026-12-30).
 - Commands: `make lint` (ruff), `make wps` (`flake8 .`), `make typecheck`, `make test`, and
   `make check` for all of them.
 - Hooks run ruff, wemake and mypy through `uv run`, so `uv.lock` is their only source of versions.
