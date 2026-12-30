@@ -1,0 +1,13 @@
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: {{gh:gitleaks/gitleaks}}
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: biome
+        name: biome
+        entry: npm run lint
+        language: system
+        files: \.(tsx?|jsx?|json|css)$
+        pass_filenames: false

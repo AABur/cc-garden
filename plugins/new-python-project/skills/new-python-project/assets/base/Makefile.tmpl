@@ -1,0 +1,23 @@
+.PHONY: install lint format wps typecheck test check
+
+install:
+	uv sync --locked
+
+lint:
+	uv run ruff check .
+	uv run ruff format --check .
+
+format:
+	uv run ruff check --fix .
+	uv run ruff format .
+
+wps:
+	uv run flake8 .
+
+typecheck:
+	uv run mypy
+
+test:
+	uv run pytest
+
+check: lint wps typecheck test

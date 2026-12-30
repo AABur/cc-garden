@@ -1,0 +1,14 @@
+import { Button } from "@/components/ui/button";
+
+function toggleTheme() {
+  document.documentElement.classList.toggle("dark");
+}
+
+export default function App() {
+  return (
+    <main className="mx-auto flex min-h-svh max-w-prose flex-col items-start justify-center gap-4 p-6">
+      <h1 className="text-3xl font-semibold">{{slug}}</h1>
+      <Button onClick={toggleTheme}>Switch theme</Button>
+    </main>
+  );
+}

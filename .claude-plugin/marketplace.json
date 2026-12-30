@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "cc-garden",
-  "description": "Personal collection of Claude Code plugins — Python project bootstrap and design patterns, classified-ad posting, project retrospectives, weekly luck-break reflection, and token-spend auditing.",
+  "description": "Personal collection of Claude Code plugins — Python and JS frontend project bootstrap, Python design patterns, classified-ad posting, project retrospectives, weekly luck-break reflection, and token-spend auditing.",
   "owner": {
     "name": "Alexander Burchenko",
     "email": "aabur@mail.ru"
@@ -27,12 +27,21 @@
     },
     {
       "name": "new-python-project",
-      "description": "Initialize a new Python project with copier-astral template, uv, ruff, pytest, gtm time tracking, GitHub private repo, and feature-branch workflow.",
+      "description": "Start a new Python project: uv, ruff, mypy, wemake-python-styleguide, pytest with coverage, gitleaks hooks, GitHub Actions, Codecov, and a public GitHub repo with a protected main branch.",
       "author": {
         "name": "Alexander Burchenko",
         "email": "aabur@mail.ru"
       },
       "source": "./plugins/new-python-project"
+    },
+    {
+      "name": "new-js-project",
+      "description": "Add a web frontend to a Python backend: Vite + React + TypeScript, Tailwind CSS v4, shadcn/ui, Biome, Vitest with coverage, Playwright, a CI job with Codecov, and a typed API client generated from the FastAPI OpenAPI schema.",
+      "author": {
+        "name": "Alexander Burchenko",
+        "email": "aabur@mail.ru"
+      },
+      "source": "./plugins/new-js-project"
     },
     {
       "name": "python-patterns",

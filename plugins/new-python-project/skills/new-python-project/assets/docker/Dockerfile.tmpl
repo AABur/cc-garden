@@ -1,0 +1,16 @@
+FROM ghcr.io/astral-sh/uv:{{pypi:uv}}-python{{python}}-trixie-slim AS build
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
+COPY README.md LICENSE ./
+COPY src ./src
+RUN uv sync --locked --no-dev --no-editable
+
+FROM python:{{python}}-slim-trixie
+RUN useradd --create-home app
+COPY --from=build /app/.venv /app/.venv
+ENV PATH="/app/.venv/bin:$PATH"
+USER app
+# Prints the version until the project has a real start command.
+CMD ["python", "-c", "from {{package}}.version import package_version; print(package_version())"]

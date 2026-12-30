@@ -1,0 +1,10 @@
+from typer.testing import CliRunner
+
+from {{package}}.cli import app
+from {{package}}.version import package_version
+
+
+def test_version_command_prints_version() -> None:
+    outcome = CliRunner().invoke(app, ["version"])
+    assert outcome.exit_code == 0
+    assert outcome.stdout.strip() == package_version()

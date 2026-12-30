@@ -1,0 +1,9 @@
+# flake8 cannot read pyproject.toml, so wemake-python-styleguide is configured here.
+# Everything not listed is left at its defaults.
+[flake8]
+select = WPS
+extend-exclude = .venv,node_modules
+# Test modules hold many tests and fixtures and repeat strings. wemake-python-styleguide
+# switches the same three rules off for its own tests.
+per-file-ignores =
+    tests/*.py: WPS202,WPS211,WPS226

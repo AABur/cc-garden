@@ -1,0 +1,33 @@
+# {{slug}}
+
+[![CI](https://github.com/{{owner}}/{{slug}}/actions/workflows/ci.yml/badge.svg)](https://github.com/{{owner}}/{{slug}}/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/{{owner}}/{{slug}}/graph/badge.svg)](https://codecov.io/gh/{{owner}}/{{slug}})
+
+{{description}}
+
+## Requirements
+
+- Python {{python}} or newer
+- [uv](https://docs.astral.sh/uv/)
+
+## Install
+
+```bash
+git clone https://github.com/{{owner}}/{{slug}}.git
+cd {{slug}}
+uv sync
+```
+
+## Development
+
+```bash
+uv run pre-commit install   # run the checks on every commit
+make check                  # everything CI runs: ruff, wemake, mypy, pytest
+make format                 # fix formatting and simple lint errors
+```
+
+`main` is protected: work on a branch and open a pull request. The `check` job must pass.
+
+## License
+
+See [LICENSE](LICENSE).

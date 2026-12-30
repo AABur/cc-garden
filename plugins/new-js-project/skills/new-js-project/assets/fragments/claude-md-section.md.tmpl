@@ -1,0 +1,32 @@
+
+## Frontend (`{{dir}}/`)
+
+Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui, Biome, Vitest, Playwright.
+
+Run these in `{{dir}}/`:
+
+```bash
+npm run dev              # http://localhost:5173, /api is proxied to http://localhost:8000
+npm run format           # fix formatting and simple lint errors
+npm run lint             # Biome
+npm test                 # Vitest, fails below 80% coverage
+npm run test:e2e         # Playwright; the first time: npx playwright install chromium
+npm run build            # type check and production build
+npm run generate-client  # regenerate src/client; the backend must be running
+```
+
+Run `npm run lint && npm test && npm run build` and show the output before saying that a change is
+done.
+
+- TypeScript only. No `any` without a comment that explains it.
+- Function components, one per file, in `src/components/`.
+- `src/components/ui/` comes from shadcn (`npx shadcn@<version in package.json> add <name> -y`).
+  Change it for theming only.
+- Backend calls go through the generated client in `src/client/`. Do not edit it and do not write
+  `fetch` calls to the backend by hand. Regenerate it after every API change and commit the result.
+- Tests sit next to the component as `*.test.tsx` and find elements by role or label.
+- Biome does linting and formatting. No ESLint, no Prettier.
+- Dependencies: never the current release line, but the last patch of the previous minor line, at
+  least 14 days old (`npm install "name@~X.Y.Z"`). `.npmrc` enforces the age. Never use `--force`
+  or `--legacy-peer-deps`: choose a compatible version instead.
+- TypeScript stays on 6.0 until `@hey-api/openapi-ts` supports 7.

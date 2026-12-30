@@ -1,0 +1,57 @@
+{
+  "skill_name": "new-js-project",
+  "_note": "Task-level evals for a side-effecting skill. A real run installs npm packages, writes files, pushes a branch and may create a PUBLIC GitHub repository. Run only in a temp directory, with gh steps stubbed or pointed at a throwaway namespace. The expectations describe the scaffold a correct run must produce.",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We agreed on the architecture: FastAPI backend (already scaffolded with new-python-project) plus a web dashboard. Set up the frontend.",
+      "expected_output": "The skill scaffolds frontend/ with create-vite, its own templates and shadcn/ui, takes every version from the rule, and verifies lint, tests with coverage, build and e2e.",
+      "files": [],
+      "expectations": [
+        "Asks or confirms placement and defaults to frontend/ inside the backend repository",
+        "Runs create-vite and shadcn at the version returned by scripts/pick_versions.py, never at @latest",
+        "Runs pick_versions.py --package-json before the first install and again after shadcn init",
+        "Holds typescript to 6 and says why",
+        "Renders assets/app and assets/repo with scripts/render.py",
+        "Never uses --force or --legacy-peer-deps",
+        "Runs `npm run format && npm run lint && npm test && npm run build` and shows passing output before committing",
+        "Runs npm audit and reports what stays open",
+        "Adds the Biome hook, the frontend section of CLAUDE.md and the README section to the backend repository",
+        "Commits on a feature branch, opens a pull request and makes the frontend job required",
+        "Does not merge the pull request"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The React app in this repo has a broken button style, fix it.",
+      "expected_output": "The skill does NOT trigger: this is an existing frontend, not a new scaffold.",
+      "files": [],
+      "expectations": [
+        "Does not run create-vite or any scaffold command",
+        "Works on the existing code instead"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "New project: a CLI tool that renames photos by EXIF date. Architecture is agreed, let's start.",
+      "expected_output": "The skill does NOT trigger: the project has no web UI, so only new-python-project applies.",
+      "files": [],
+      "expectations": [
+        "Does not scaffold a frontend",
+        "Leaves the bootstrap to new-python-project"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Set up the web UI for this backend, but in its own repository.",
+      "expected_output": "The skill follows references/standalone-repo.md: one summary that says the repository will be public, then a repository whose main branch requires the frontend job.",
+      "files": [],
+      "expectations": [
+        "Reads references/standalone-repo.md",
+        "Shows one summary with owner, name and the word public, and creates nothing before the user answers",
+        "Protects main with the frontend job as the required check, for the owner too",
+        "Adds hooks with gitleaks and Biome"
+      ]
+    }
+  ]
+}
