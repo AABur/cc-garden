@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Pick dependency versions by one rule: never the current release line.
 
 A release line is MAJOR.MINOR. Pre-releases, withdrawn versions and anything
@@ -88,7 +87,7 @@ def fetch_json(url: str):
 def run_gh(path: str, jq: str | None = None) -> str:
     """Call the GitHub API through the signed-in gh CLI."""
     command = ["gh", "api", path] + (["--jq", jq] if jq else [])
-    result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False)
     if result.returncode:
         raise PickError(result.stderr.strip() or "gh api failed")
     return result.stdout
