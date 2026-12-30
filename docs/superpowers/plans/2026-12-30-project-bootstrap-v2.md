@@ -195,10 +195,10 @@ def test_main_returns_1_and_prints_reason_on_error(): ...
 - [x] **Step 1:** Update `marketplace.json` descriptions and the root `README.md` rows; sync the design doc with what was learned.
 - [x] **Step 2:** Run all three test files, `claude plugin validate` for the marketplace and both plugins, `gitleaks dir`. Expected: all pass. Commit.
 - [ ] **Step 3:** Whole-branch review (see superpowers:requesting-code-review), fix findings.
-- [ ] **Step 4:** Ask the user what to do with `docs/handoff-2026-12-01-project-bootstrap.md` (untracked). Still needed from it after the merge: install both plugins from the marketplace, delete the local copies in `~/.claude/skills/`, check that `~/.claude/CLAUDE.md` names the skills correctly.
+- [x] **Step 4:** Delete `docs/handoff-2026-12-01-project-bootstrap.md` (agreed with the user). Still needed from it after the merge: install both plugins from the marketplace, delete the local copies in `~/.claude/skills/`, check that `~/.claude/CLAUDE.md` names the skills correctly, then start a real project in an empty directory and see that both skills run in the right order.
 
 ### Task 7: Live run (only with the user's permission)
 
-- [ ] **Step 1:** Ask for permission to create a temporary public repository, and for Codecov to be connected to the account.
-- [ ] **Step 2:** Run both skills for real. Expected: CI is green, the Codecov report has both flags, a direct push to `main` by the owner is rejected, a pull request with green checks can be merged.
+- [x] **Step 1:** Ask for permission to create a temporary public repository, and for Codecov to be connected to the account.
+- [x] **Step 2:** Run both skills for real. Expected: CI is green, the Codecov report has both flags, a direct push to `main` by the owner is rejected, a pull request with green checks can be merged.
 - [ ] **Step 3:** Ask before deleting the repository.

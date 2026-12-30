@@ -226,11 +226,17 @@ Settled on 2026-12-30:
 - Playwright e2e, the standalone repository up to the GitHub steps, and `openapi-ts` against a live
   FastAPI server work.
 
-Still open, needs a live repository:
+Settled on a temporary public repository, also on 2026-12-30:
 
-- Codecov upload through OIDC, on pull requests opened by Dependabot as well.
-- The protection of `main`, read back and tested with a direct push.
-- Building the Docker image (no Docker daemon was running).
+- CI is green for both jobs. Codecov accepted the uploads through OIDC and shows both flags, with
+  the right file paths.
+- GitHub rejected a direct push to `main` by the owner. A pull request with green `check` and
+  `frontend` jobs can be merged without an approval.
+- The Docker image builds and runs as an unprivileged user.
+- `gh run list` must be filtered by workflow, because Dependabot starts runs of its own, and
+  `gh pr checks` fails until the jobs have started. Both skills account for that.
+
+Still open: a Codecov upload from a pull request opened by Dependabot.
 
 ## Acceptance criteria
 
