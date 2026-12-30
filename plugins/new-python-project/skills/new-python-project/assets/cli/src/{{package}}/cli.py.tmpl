@@ -1,0 +1,18 @@
+"""Command line interface."""
+
+import typer
+
+from {{package}}.version import package_version
+
+app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def main() -> None:
+    """Show help when no command is given."""
+
+
+@app.command()
+def version() -> None:
+    """Show the installed version."""
+    typer.echo(package_version())

@@ -1,0 +1,8 @@
+"""Installed version of the package."""
+
+from importlib import metadata
+
+
+def package_version() -> str:
+    """Return the installed version of the package."""
+    return metadata.version("{{slug}}")

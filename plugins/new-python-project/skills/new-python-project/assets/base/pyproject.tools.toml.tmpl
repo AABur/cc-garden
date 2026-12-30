@@ -1,0 +1,42 @@
+
+[project.urls]
+Repository = "https://github.com/{{owner}}/{{slug}}"
+
+[dependency-groups]
+dev = [
+    "mypy~={{pypi:mypy}}",
+    "pre-commit~={{pypi:pre-commit}}",
+    "pytest~={{pypi:pytest}}",
+    "pytest-cov~={{pypi:pytest-cov}}",
+    "ruff~={{pypi:ruff}}",
+    "wemake-python-styleguide~={{pypi:wemake-python-styleguide}}",
+]
+
+[tool.uv]
+# Skip releases younger than two weeks, transitive dependencies included.
+exclude-newer = "14 days"
+
+[tool.ruff.lint]
+extend-select = [
+    "D", # docstrings
+    "PT", # pure pytest, no unittest
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+
+[tool.mypy]
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "--strict-markers",
+    "--cov=src",
+    "--cov-report=term-missing",
+    "--cov-report=xml",
+    "--cov-fail-under=80",
+]

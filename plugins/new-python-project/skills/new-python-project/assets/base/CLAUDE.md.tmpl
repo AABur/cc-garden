@@ -1,0 +1,63 @@
+# {{slug}}
+
+{{description}}
+
+## Language
+
+English everywhere: code, comments, docstrings, commit messages, documentation.
+
+## Layout
+
+```
+src/{{package}}/   application code
+tests/             mirrors src/{{package}}/
+```
+
+- `src/{{package}}/auth/login.py` is tested in `tests/auth/test_login.py`.
+- Every directory under `tests/` has an `__init__.py`. Without it mypy rejects two test files
+  with the same name.
+
+## Commands
+
+```bash
+make install     # uv sync --locked
+make check       # everything CI runs
+make format      # fix formatting and simple lint errors
+make lint        # ruff
+make wps         # wemake-python-styleguide
+make typecheck   # mypy
+make test        # pytest, fails below 80% coverage
+```
+
+Run `make check` and show its output before saying that a change is done.
+
+## Code
+
+- ruff, mypy and wemake-python-styleguide run with their default settings. Where wemake and ruff
+  disagree, wemake wins.
+- Fix the code instead of silencing a rule. If a rule really does not fit, use a targeted
+  `# noqa: <code>` with a reason next to it.
+- Docstrings are in Google style. Tests do not need them.
+- Public functions have type hints.
+
+## Tests
+
+- pytest only: plain functions, fixtures, `assert` and `pytest.raises`. No `unittest`.
+- Write the failing test first.
+
+## Dependencies
+
+- Never take the current release line of a package. Take the last patch of the previous minor
+  line, at least 14 days old: if the newest is 2.7.x, use the last 2.6.x. If the current major has
+  no earlier line, use the previous major.
+- Allow patch releases only: `uv add "name~=X.Y.Z"`, and `uv add --dev` for tools.
+- Exception: a vulnerability that is fixed only in the current line. If the fix is younger than
+  14 days, add the package to `exclude-newer-package` in `[tool.uv]` as `name = false`, with the
+  reason in a comment.
+- `uv audit` lists known vulnerabilities. Dependabot reports new ones.
+
+## Git
+
+1. Branch from `main`: `git switch -c feat/<name>`. GitHub rejects direct pushes to `main`.
+2. Small conventional commits: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `config:`, `chore:`.
+3. Open a pull request with `gh pr create`. It can be merged when the `check` job is green.
