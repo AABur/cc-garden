@@ -60,6 +60,8 @@ Codecov:  has to be connected to <owner> once: https://github.com/apps/codecov
 Is everything right, and is Codecov connected?
 ```
 
+If Codecov is limited to selected repositories, the new one has to be added there.
+
 The user can change any line, for example the owner to an organization. Create nothing before the
 answer.
 
@@ -166,9 +168,9 @@ gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '{checks: .required_
   admins: .enforce_admins.enabled, force_push: .allow_force_pushes.enabled}'
 ```
 
-Wait for the first run: `gh run watch --exit-status "$(gh run list --limit 1 --json databaseId --jq '.[0].databaseId')"`.
-If the list is still empty, repeat after a few seconds. If only the Codecov step failed, the account is not connected: have the user connect it, then
-`gh run rerun --failed`.
+Wait for the first run: `gh run watch --exit-status "$(gh run list --workflow ci.yml --limit 1 --json databaseId --jq '.[0].databaseId')"`.
+If the list is still empty, repeat after a few seconds. If only the Codecov step failed, have the
+user check the connection, then `gh run rerun --failed`.
 
 ## Step 7 — Report
 

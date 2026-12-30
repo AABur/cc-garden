@@ -61,7 +61,7 @@ sed 's/"check"/"frontend"/' "${CLAUDE_SKILL_DIR}/assets/github/branch-protection
   gh api -X PUT 'repos/{owner}/{repo}/branches/main/protection' --input -
 gh api -X PUT 'repos/{owner}/{repo}/vulnerability-alerts'
 gh api -X PUT 'repos/{owner}/{repo}/automated-security-fixes'
-gh run watch --exit-status "$(gh run list --limit 1 --json databaseId --jq '.[0].databaseId')"
+gh run watch --exit-status "$(gh run list --workflow frontend.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
 ```
 
 Read the settings back and report them:
@@ -72,5 +72,5 @@ gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '{checks: .required_
 ```
 
 `main` is now protected for the owner too: every change goes through a pull request with a green
-`frontend` job. If only the Codecov step failed, have the user connect Codecov, then run
+`frontend` job. If only the Codecov step failed, have the user check the connection, then run
 `gh run rerun --failed`.

@@ -142,3 +142,21 @@ def test_evals_and_manifest_are_valid(skill):
     manifest = json.loads((skill.parent.parent / ".claude-plugin/plugin.json").read_text())
     assert evals["skill_name"] == manifest["name"] == skill.name
     assert (skill.parent.parent / "LICENSE").is_file()
+
+
+@SKILLS
+def test_run_lookup_names_the_workflow(skill):
+    """Dependabot starts runs of its own, so the latest run is not always the CI run."""
+    docs = [skill / "SKILL.md", *sorted((skill / "references").glob("*.md"))]
+    lookups = [
+        line for doc in docs for line in doc.read_text().splitlines() if "gh run list" in line
+    ]
+    assert lookups
+    assert [line for line in lookups if "--workflow" not in line] == []
+
+
+def test_checks_are_watched_only_after_they_exist():
+    """`gh pr checks` fails while GitHub has not started the jobs yet."""
+    lines = (PLUGINS["new-js-project"] / "SKILL.md").read_text().splitlines()
+    before = lines[lines.index("gh pr checks --watch") - 1]
+    assert before.startswith("for ") and "gh pr checks" in before

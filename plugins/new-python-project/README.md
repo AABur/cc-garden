@@ -52,7 +52,8 @@ and needs only the standard library.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.9 or newer
 - [GitHub CLI](https://cli.github.com), signed in (`gh auth login`)
 - [Codecov](https://github.com/apps/codecov) connected to your GitHub account, once. The free plan
-  is enough. Without it the first CI run is red, because a failed upload is not hidden
+  is enough. Codecov needs it to report in pull requests. A failed upload is not hidden: it makes
+  CI red
 
 ## Install
 

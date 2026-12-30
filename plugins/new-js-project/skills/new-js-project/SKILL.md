@@ -152,11 +152,14 @@ git push -u origin feat/frontend
 gh pr create --fill
 gh api -X POST 'repos/{owner}/{repo}/branches/main/protection/required_status_checks/contexts' \
   -f 'contexts[]=frontend'
+for _ in $(seq 20); do [ -n "$(gh pr checks 2>/dev/null)" ] && break; sleep 3; done
 gh pr checks --watch
 ```
 
 Leave `{owner}` and `{repo}` as they are: `gh` fills them in. The `gh api` call makes the `frontend`
-job required for merging. Merging is up to the user.
+job required for merging. The loop waits until GitHub has started the jobs; without it
+`gh pr checks` fails right after the pull request is created. The Codecov comment arrives a minute
+later than the jobs. Merging is up to the user.
 
 Report the link, the result of the checks, open vulnerabilities and the version exceptions.
 
