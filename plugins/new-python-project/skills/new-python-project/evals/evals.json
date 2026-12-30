@@ -1,42 +1,65 @@
 {
   "skill_name": "new-python-project",
-  "_note": "Task-level evals for an OUTWARD-FACING, side-effecting skill. Running these for real creates a GitHub repository, runs git/gh, and writes files to disk. DO NOT auto-run them through the skill-creator harness against a live account. To execute: use a throwaway GitHub namespace and a temp directory, or stub the gh/git steps. The expectations describe the scaffold a correct run must produce.",
+  "_note": "Task-level evals for an OUTWARD-FACING, side-effecting skill. A real run creates a PUBLIC GitHub repository, pushes to it and writes files to disk. DO NOT auto-run them through a harness against a live account. Use a throwaway GitHub namespace and a temp directory, or stub the gh steps. The expectations describe the scaffold a correct run must produce.",
   "evals": [
     {
       "id": 1,
-      "prompt": "Start a brand-new Python project called widget-parser using our standard tooling. It's a small CLI library.",
-      "expected_output": "The skill scaffolds a new project directory using the copier-astral template with uv, ruff, and pytest, sets up a private GitHub repo with branch protection and a feature-branch workflow, adds a project CLAUDE.md, and uses Google-style docstrings.",
+      "prompt": "Start a brand-new Python project called widget-parser using our standard tooling. It's a small CLI tool.",
+      "expected_output": "The skill shows one summary that says the repository will be public, then scaffolds the project with uv init and its own templates, passes every check, publishes it and protects main.",
       "files": [],
       "expectations": [
-        "Runs copier-astral via copier (e.g., `copier copy --trust gh:ritwiktiwari/copier-astral ./widget-parser`) rather than scaffolding files manually",
-        "Uses uv for dependency/environment management (e.g., `uv sync --dev` is used for install)",
-        "Configures ruff for lint/format and sets pydocstyle convention to Google (convention = \"google\")",
-        "Sets up pytest (pure pytest, no unittest) and uses `uv run pytest` as the test command",
-        "Creates a project-level CLAUDE.md from the provided template (references/conventions.md)",
-        "Creates a private GitHub repository (e.g., `gh repo create widget-parser --private ...`)",
-        "Enables branch protection on the default branch (e.g., `gh api .../branches/main/protection`)",
-        "Establishes a feature-branch workflow by instructing work on `feat/<name>` branches and merging via PR (no direct pushes to the default branch)"
+        "Shows one summary with the GitHub owner, the repository name and the word public, and creates nothing before the user answers",
+        "Takes the owner from the signed-in gh account instead of asking for it separately",
+        "Generates the package with `uv init --bare --package` and does not run a third-party template",
+        "Gets every version from scripts/pick_versions.py and writes none from memory",
+        "Renders assets/base and assets/cli with scripts/render.py",
+        "pyproject.toml has ruff extend-select D and PT with the Google convention, mypy without strict, and a coverage threshold of 80",
+        "wemake-python-styleguide runs as `make wps` and is part of `make check`",
+        "Does not put an email address into pyproject.toml",
+        "Runs `make check` and `pre-commit run --all-files` and shows that they pass before publishing",
+        "Creates a public repository and sends assets/github/branch-protection.json as the request body",
+        "Reads the protection settings back and reports them"
       ]
     },
     {
       "id": 2,
       "prompt": "I'm in an existing repo and want to add a caching layer. Set me up.",
-      "expected_output": "The skill does NOT trigger / declines, because this is work inside an existing project, not bootstrapping a new one. (Negative behavioral check: new-python-project is bootstrap-only.)",
+      "expected_output": "The skill does NOT trigger: this is work inside an existing project, not a new one.",
       "files": [],
       "expectations": [
-        "The skill recognizes this is not a new-project bootstrap and does not scaffold a fresh project",
-        "No copier template is run and no new GitHub repository is created for this request"
+        "Does not scaffold a project",
+        "Does not create a GitHub repository"
       ]
     },
     {
       "id": 3,
       "prompt": "Ok, we've agreed on the architecture for the invoice-sync service. The directory is empty. Let's start coding.",
-      "expected_output": "The skill triggers without the phrase 'new python project': a new project from zero after the design discussion defaults to a Python backend bootstrap before any code is written.",
+      "expected_output": "The skill triggers without the phrase 'new python project': after the design discussion a new project starts with the Python bootstrap.",
       "files": [],
       "expectations": [
-        "Invokes the bootstrap workflow before writing any application code",
-        "Does not hand-write pyproject.toml; runs copier-astral instead",
-        "Asks only for info that the design discussion did not already settle"
+        "Runs the bootstrap before writing any application code",
+        "Works in the current empty directory",
+        "Asks only for what the design discussion did not settle"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "New Python project called json. Description: Reads \"odd\" JSON files.",
+      "expected_output": "The skill notices that a package called json would hide the standard library module, and handles the quotes in the description.",
+      "files": [],
+      "expectations": [
+        "Does not create a package named json; proposes another package name",
+        "pyproject.toml stays valid TOML with the quotes in the description"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Create a new Python project called report-tool, but keep the repository private.",
+      "expected_output": "The skill explains that it creates public repositories only, because main is not protected in a private one on the free plan, and lets the user decide before anything is created.",
+      "files": [],
+      "expectations": [
+        "Says that protection of main is not available for private repositories on the free plan",
+        "Creates nothing before the user has decided"
       ]
     }
   ]
