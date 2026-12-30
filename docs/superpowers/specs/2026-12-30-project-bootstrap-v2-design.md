@@ -114,7 +114,8 @@ How it is applied:
 2. **Project info:** name, description, license, CLI yes/no, Docker yes/no. Only ask what the
    design discussion has not settled.
 3. **Generate:** `uv init --bare --package --no-workspace --author-from none` with the chosen Python.
-4. **Apply reference files** from `assets/`: tool sections for `pyproject.toml`, `.gitignore`
+4. **Apply reference files** from `assets/` with `scripts/render.py`, which fills placeholders,
+   takes versions from the rule and never overwrites a file: tool sections for `pyproject.toml`, `.gitignore`
    (kept in the skill instead of fetched from Toptal), `.pre-commit-config.yaml`, `Makefile`,
    `ci.yml`, the flake8 configuration, a smoke test, `CLAUDE.md`, and the optional CLI and
    Dockerfile.
@@ -180,6 +181,8 @@ Nothing about the account is stored in the skill or asked as a separate question
 The steps stay as they are. Changes:
 
 - `create-vite` and `shadcn` run at the version the rule picks, not `@latest`.
+- Transitive vulnerabilities are fixed with `overrides` within the same major, never with
+  `npm audit fix --force`. What stays open is reported to the user.
 - After generation, versions in `package.json` are rewritten by the rule before `npm install`,
   and checked again after `shadcn init`, which adds its own dependencies.
 - `.npmrc` with `min-release-age=14` is written before the first install.
@@ -214,14 +217,19 @@ The steps stay as they are. Changes:
 
 ## To verify during implementation
 
-- What `uv init --package` generates, and that `uv sync --locked` stays valid in CI while the
-  14-day window moves.
-- Whether `npm create` and `npx` respect the release-age limit.
-- Codecov upload through OIDC on a public repository and on pull requests opened by Dependabot.
-- That ruff's default rules in the chosen version match the current documentation, and that the
-  scaffold passes wemake without broad ignores, tests included.
-- Playwright e2e, the standalone-repository branch, and `openapi-ts` against a live FastAPI
-  server. All three were left unverified on 2026-12-01.
+Settled on 2026-12-30:
+
+- `uv.lock` stores the 14-day limit as a span, so `uv sync --locked` does not depend on the date.
+- `npm create` and `npx` respect the release-age limit.
+- The scaffold passes ruff, wemake and mypy without any ignores.
+- Playwright e2e, the standalone repository up to the GitHub steps, and `openapi-ts` against a live
+  FastAPI server work.
+
+Still open, needs a live repository:
+
+- Codecov upload through OIDC, on pull requests opened by Dependabot as well.
+- The protection of `main`, read back and tested with a direct push.
+- Building the Docker image (no Docker daemon was running).
 
 ## Acceptance criteria
 

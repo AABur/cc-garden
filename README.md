@@ -5,15 +5,15 @@ Personal Claude Code plugin marketplace.
 ## Add as marketplace
 
 ```
-/plugin marketplace add cc-garden github:AABur/cc-garden
+/plugin marketplace add AABur/cc-garden
 ```
 
 ## Available plugins
 
 | Plugin | Description |
 |--------|-------------|
-| [new-python-project](plugins/new-python-project/) | Bootstrap a production-ready Python project end-to-end |
-| [new-js-project](plugins/new-js-project/) | Scaffold a React + TypeScript frontend for a Python backend, with a typed API client from OpenAPI |
+| [new-python-project](plugins/new-python-project/) | Start a Python project: uv, ruff, mypy, wemake, pytest, hooks, CI, Codecov and a public GitHub repo with a protected `main` |
+| [new-js-project](plugins/new-js-project/) | Add a React + TypeScript frontend to a Python backend, with tests, CI and a typed API client from OpenAPI |
 | [bazaraki-post-ad](plugins/bazaraki-post-ad/) | Automate posting classified ads on Bazaraki.com (Cyprus) |
 | [retro](plugins/retro/) | Reconstruct decision history of the current project from local Claude Code sessions |
 | [python-patterns](plugins/python-patterns/) | Apply Gang-of-Four and Python-specific design patterns — greenfield suggestions, refactoring, and code review |

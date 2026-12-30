@@ -81,9 +81,9 @@ Every asset ends with `.tmpl` (removed on render) so that pytest, Git and Claude
 
 **Files:** existing uncommitted work in both plugins, `marketplace.json`, root `README.md`; spec and plan.
 
-- [ ] **Step 1:** Check the diff for secrets (`gitleaks dir` on both plugins and `docs/superpowers`). Expected: no leaks.
-- [ ] **Step 2:** Commit `docs: add project bootstrap v2 design and plan` (spec, plan).
-- [ ] **Step 3:** Commit `feat: add new-js-project plugin draft` (both plugins, marketplace entry, README row), by explicit paths.
+- [x] **Step 1:** Check the diff for secrets (`gitleaks dir` on both plugins and `docs/superpowers`). Expected: no leaks.
+- [x] **Step 2:** Commit `docs: add project bootstrap v2 design and plan` (spec, plan).
+- [x] **Step 3:** Commit `feat: add new-js-project plugin draft` (both plugins, marketplace entry, README row), by explicit paths.
 
 ### Task 1: The version rule
 
@@ -103,7 +103,7 @@ Every asset ends with `.tmpl` (removed on render) so that pytest, Git and Claude
 
 Semantics of `=…`: restrict the releases to that prefix, then apply the rule. `npm:typescript=6` gives 6.0.3, `npm:@types/node=24` stays on 24. An exact `=X.Y.Z` also skips the age limit: this is the exception for a vulnerability fixed only in a fresh release.
 
-- [ ] **Step 1: Write the failing tests.** One test per branch, no network (`fetch_json` and `run_gh` are patched):
+- [x] **Step 1: Write the failing tests.** One test per branch, no network (`fetch_json` and `run_gh` are patched):
 
 ```python
 @pytest.mark.parametrize(("releases", "expected", "reason"), [
@@ -132,9 +132,9 @@ def test_rewrite_package_json_untouched_on_error(): ...
 def test_main_returns_1_and_prints_reason_on_error(): ...
 ```
 
-- [ ] **Step 2:** Run `python3 -m pytest plugins/new-python-project -q`. Expected: collection error, module missing. Commit `test: add failing tests for version rule`.
-- [ ] **Step 3:** Implement. `ThreadPoolExecutor` for requests; `gh api repos/NAME/releases?per_page=100` and `gh api repos/NAME/commits/TAG --jq .sha`; `package.json` is written only after every spec has resolved.
-- [ ] **Step 4:** Tests pass; also under Python 3.9 (`uv run --no-project --python 3.9 --with pytest pytest …`). A live run for the specs in the design table returns the same versions. Commit `feat: add version rule script`.
+- [x] **Step 2:** Run `python3 -m pytest plugins/new-python-project -q`. Expected: collection error, module missing. Commit `test: add failing tests for version rule`.
+- [x] **Step 3:** Implement. `ThreadPoolExecutor` for requests; `gh api repos/NAME/releases?per_page=100` and `gh api repos/NAME/commits/TAG --jq .sha`; `package.json` is written only after every spec has resolved.
+- [x] **Step 4:** Tests pass; also under Python 3.9 (`uv run --no-project --python 3.9 --with pytest pytest …`). A live run for the specs in the design table returns the same versions. Commit `feat: add version rule script`.
 
 ### Task 2: Rendering templates
 
@@ -145,16 +145,16 @@ def test_main_returns_1_and_prints_reason_on_error(): ...
 - Produces: CLI `render.py ASSETS_DIR TARGET_DIR KEY=VALUE...`; function `render(assets: Path, target: Path, values: dict[str, str], now: datetime) -> list[Path]`; raises `RenderError`.
 - Placeholder `{{name}}` takes `KEY=VALUE`; `{{python}}`, `{{node}}`, `{{pypi:…}}`, `{{npm:…}}` take the chosen version; `{{gh:…}}` takes `SHA # TAG`. `${{ … }}` of GitHub Actions is left alone. Placeholders work in paths too.
 
-- [ ] **Step 1: Failing tests:** `test_render_fills_values_in_text_and_paths`, `test_render_strips_suffix_and_dot_prefix`, `test_render_keeps_github_expressions`, `test_render_resolves_versions_from_placeholders`, `test_render_refuses_to_overwrite_and_writes_nothing`, `test_render_lists_missing_values`, `test_render_rejects_bad_package_name` (`2048`, `class`, `json`, `My-App`), `test_render_keeps_makefile_tabs_and_trailing_newline`.
-- [ ] **Step 2:** Run, see them fail, commit `test: add failing tests for template rendering`.
-- [ ] **Step 3:** Implement: collect all output in memory, check for existing files, then write.
-- [ ] **Step 4:** Tests pass on 3.9 and on the current Python. Commit `feat: add template rendering script`.
+- [x] **Step 1: Failing tests:** `test_render_fills_values_in_text_and_paths`, `test_render_strips_suffix_and_dot_prefix`, `test_render_keeps_github_expressions`, `test_render_resolves_versions_from_placeholders`, `test_render_refuses_to_overwrite_and_writes_nothing`, `test_render_lists_missing_values`, `test_render_rejects_bad_package_name` (`2048`, `class`, `json`, `My-App`), `test_render_keeps_makefile_tabs_and_trailing_newline`.
+- [x] **Step 2:** Run, see them fail, commit `test: add failing tests for template rendering`.
+- [x] **Step 3:** Implement: collect all output in memory, check for existing files, then write.
+- [x] **Step 4:** Tests pass on 3.9 and on the current Python. Commit `feat: add template rendering script`.
 
 ### Task 3: Cross-plugin checks
 
 **Files:** Create `tests/test_bootstrap_skills.py`.
 
-- [ ] **Step 1: Write the tests** (they fail until Tasks 4 and 5 are done):
+- [x] **Step 1: Write the tests** (they fail until Tasks 4 and 5 are done):
   - `test_scripts_are_identical` for `pick_versions.py` and `render.py`;
   - `test_no_removed_tools`: `copier|gtm|semgrep|cliff|renovate|toptal` in no file of either plugin, nor in their marketplace entries;
   - `test_no_author_data`: no `AABur`, no email address in `skills/`;
@@ -162,38 +162,38 @@ def test_main_returns_1_and_prints_reason_on_error(): ...
   - `test_assets_named_in_skill_exist`: every `assets/...` path in `SKILL.md` and `references/` exists;
   - `test_branch_protection_payload`: values from Global Constraints;
   - `test_every_action_is_a_version_placeholder`: each `uses:` ends with `@{{gh:<same repo>}}`.
-- [ ] **Step 2:** Commit `test: add checks for bootstrap skills`.
+- [x] **Step 2:** Commit `test: add checks for bootstrap skills`.
 
 ### Task 4: new-python-project
 
 **Files:** assets, `SKILL.md`, `evals/evals.json`, `README.md`, `plugin.json`, `LICENSE`; delete `references/conventions.md`.
 
-- [ ] **Step 1: Assets.** Fixed content:
+- [x] **Step 1: Assets.** Fixed content:
   - `pyproject.tools.toml`: `[project.urls]`, `[dependency-groups] dev` (ruff, mypy, wemake-python-styleguide, pytest, pytest-cov, pre-commit as `~={{pypi:…}}`), `[tool.uv] exclude-newer = "14 days"`, ruff, mypy (`files = ["src", "tests"]`), pytest (`--cov=src --cov-report=term-missing --cov-report=xml --cov-fail-under=80`).
   - `dot-flake8`: `select = WPS`, `extend-exclude = .venv`.
   - `Makefile`: `install lint format wps typecheck test check`.
   - `ci.yml`: job `check`, no path filters, `setup-uv` with `version: {{pypi:uv}}`, `uv sync --locked`, `make check`, Codecov upload with flag `python`. OIDC is unavailable to pull requests from forks, so `use_oidc` is false for them and Codecov accepts those uploads without a token.
   - hooks: gitleaks by commit SHA; ruff, ruff format, flake8 and mypy as local hooks through `uv run --locked`.
   - `CLAUDE.md`: rules from the old conventions file, test directories are packages, the version rule for new dependencies with the exact commands.
-- [ ] **Step 2: `SKILL.md`** with the seven steps of the design. Prerequisites: `uv`, `gh auth status`, repository name is free. gitleaks is installed by the hook at the chosen version, so the binary is no longer a prerequisite. One summary with the `GitHub: github.com/<owner>/<slug>, public` line and the Codecov connection, then one question. After `uv sync`, `uv audit`; the vulnerability exception is described there.
-- [ ] **Step 3: Dry run without GitHub** in the scratchpad, inside a parent Git repository with its own `pyproject.toml`, with a description containing quotes, once plain and once with CLI and Docker. Expected: `make check` and `pre-commit run --all-files` pass; every direct dependency equals the output of `pick_versions.py`; a commit with a fake key is rejected.
-- [ ] **Step 4:** Evals, README (public repository, protection depends on it, Codecov connection), `plugin.json` description, MIT `LICENSE`.
-- [ ] **Step 5:** Commit in logical parts: assets, skill, docs.
+- [x] **Step 2: `SKILL.md`** with the seven steps of the design. Prerequisites: `uv`, `gh auth status`, repository name is free. gitleaks is installed by the hook at the chosen version, so the binary is no longer a prerequisite. One summary with the `GitHub: github.com/<owner>/<slug>, public` line and the Codecov connection, then one question. After `uv sync`, `uv audit`; the vulnerability exception is described there.
+- [x] **Step 3: Dry run without GitHub** in the scratchpad, inside a parent Git repository with its own `pyproject.toml`, with a description containing quotes, once plain and once with CLI and Docker. Expected: `make check` and `pre-commit run --all-files` pass; every direct dependency equals the output of `pick_versions.py`; a commit with a fake key is rejected.
+- [x] **Step 4:** Evals, README (public repository, protection depends on it, Codecov connection), `plugin.json` description, MIT `LICENSE`.
+- [x] **Step 5:** Commit in logical parts: assets, skill, docs.
 
 ### Task 5: new-js-project
 
 **Files:** assets, `SKILL.md`, `references/standalone-repo.md`, evals, README, `plugin.json`, `LICENSE`, copies of both scripts; delete `references/conventions.md`.
 
-- [ ] **Step 1: Dry run by hand** in the scratchpad next to the backend from Task 4, to fix the exact order: `npm create vite@<version>`, delete the generated files that templates replace, render `assets/app`, `pick_versions.py --package-json package.json npm:typescript=6 npm:@types/node=24`, install, `shadcn init` and `add button`, rewrite versions again, install, format, lint, test, build.
-- [ ] **Step 2: Assets** from the working result: `vite.config.ts` with v8 coverage at 80% (excluding `src/components/ui`, `src/client`, `src/main.tsx`), Biome schema from `node_modules`, workflow with one job `frontend` and Codecov flag `frontend`, Biome hook fragment.
-- [ ] **Step 3: `SKILL.md`** and `references/standalone-repo.md`; the required check `frontend` is added to the protection of `main` when the pull request is opened.
-- [ ] **Step 4: Verify** what 2026-12-01 left open: Playwright e2e, `openapi-ts` against a live FastAPI server, the standalone branch up to the GitHub step. Expected: `npm run lint && npm test && npm run build` and `npm run test:e2e` pass.
-- [ ] **Step 5:** Evals, README, `plugin.json`, `LICENSE`. Tests of Task 3 pass. Commit in logical parts.
+- [x] **Step 1: Dry run by hand** in the scratchpad next to the backend from Task 4, to fix the exact order: `npm create vite@<version>`, delete the generated files that templates replace, render `assets/app`, `pick_versions.py --package-json package.json npm:typescript=6 npm:@types/node=24`, install, `shadcn init` and `add button`, rewrite versions again, install, format, lint, test, build.
+- [x] **Step 2: Assets** from the working result: `vite.config.ts` with v8 coverage at 80% (excluding `src/components/ui`, `src/client`, `src/main.tsx`), Biome schema from `node_modules`, workflow with one job `frontend` and Codecov flag `frontend`, Biome hook fragment.
+- [x] **Step 3: `SKILL.md`** and `references/standalone-repo.md`; the required check `frontend` is added to the protection of `main` when the pull request is opened.
+- [x] **Step 4: Verify** what 2026-12-01 left open: Playwright e2e, `openapi-ts` against a live FastAPI server, the standalone branch up to the GitHub step. Expected: `npm run lint && npm test && npm run build` and `npm run test:e2e` pass.
+- [x] **Step 5:** Evals, README, `plugin.json`, `LICENSE`. Tests of Task 3 pass. Commit in logical parts.
 
 ### Task 6: Marketplace and wrap-up
 
-- [ ] **Step 1:** Update `marketplace.json` descriptions and the root `README.md` rows; sync the design doc with what was learned.
-- [ ] **Step 2:** Run all three test files, `claude plugin validate` for the marketplace and both plugins, `gitleaks dir`. Expected: all pass. Commit.
+- [x] **Step 1:** Update `marketplace.json` descriptions and the root `README.md` rows; sync the design doc with what was learned.
+- [x] **Step 2:** Run all three test files, `claude plugin validate` for the marketplace and both plugins, `gitleaks dir`. Expected: all pass. Commit.
 - [ ] **Step 3:** Whole-branch review (see superpowers:requesting-code-review), fix findings.
 - [ ] **Step 4:** Ask the user what to do with `docs/handoff-2026-12-01-project-bootstrap.md` (untracked). Still needed from it after the merge: install both plugins from the marketplace, delete the local copies in `~/.claude/skills/`, check that `~/.claude/CLAUDE.md` names the skills correctly.
 
