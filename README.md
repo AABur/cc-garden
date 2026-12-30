@@ -13,6 +13,7 @@ Personal Claude Code plugin marketplace.
 | Plugin | Description |
 |--------|-------------|
 | [new-python-project](plugins/new-python-project/) | Bootstrap a production-ready Python project end-to-end |
+| [new-js-project](plugins/new-js-project/) | Scaffold a React + TypeScript frontend for a Python backend, with a typed API client from OpenAPI |
 | [bazaraki-post-ad](plugins/bazaraki-post-ad/) | Automate posting classified ads on Bazaraki.com (Cyprus) |
 | [retro](plugins/retro/) | Reconstruct decision history of the current project from local Claude Code sessions |
 | [python-patterns](plugins/python-patterns/) | Apply Gang-of-Four and Python-specific design patterns — greenfield suggestions, refactoring, and code review |

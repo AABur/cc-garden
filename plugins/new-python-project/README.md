@@ -33,4 +33,10 @@ Runs a guided 7-step workflow:
 
 ## Usage
 
-Just say: **"new python project"**, **"create a Python app"**, or **"initialize a project"** — the skill activates automatically.
+Runs automatically when a new project starts from zero: once the architecture
+discussion is done and before any code is written. Python is treated as the default
+backend language, so no special phrase is needed. You can still ask directly:
+**"new python project"**, **"scaffold a python app"**, **"let's start coding"**.
+
+If the project needs a web UI, [new-js-project](../new-js-project/) runs next and
+adds `frontend/`.

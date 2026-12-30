@@ -27,6 +27,17 @@
         "The skill recognizes this is not a new-project bootstrap and does not scaffold a fresh project",
         "No copier template is run and no new GitHub repository is created for this request"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Ok, we've agreed on the architecture for the invoice-sync service. The directory is empty. Let's start coding.",
+      "expected_output": "The skill triggers without the phrase 'new python project': a new project from zero after the design discussion defaults to a Python backend bootstrap before any code is written.",
+      "files": [],
+      "expectations": [
+        "Invokes the bootstrap workflow before writing any application code",
+        "Does not hand-write pyproject.toml; runs copier-astral instead",
+        "Asks only for info that the design discussion did not already settle"
+      ]
     }
   ]
 }

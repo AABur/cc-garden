@@ -1,13 +1,13 @@
 ---
 name: new-python-project
 description: >-
-  Bootstrap a brand-new Python project from scratch with full tooling setup.
-  Use ONLY when the user wants to create/scaffold/initialize a NEW project from
-  zero — i.e. produce a new directory with template, repo, and tooling.
-  Trigger phrases: "new python project", "start a python project", "scaffold
-  a python app", "bootstrap a python project", "initialize a new python project".
-  Skip when working in an existing project, adding a feature, or asking general
-  Python questions — those are not project bootstrap. Covers: copier-astral
+  Use when a new project starts from zero and the architecture discussion is
+  done but no code exists yet (empty directory or no repo) — Python is the
+  default backend language, so this runs for every new project unless another
+  language was explicitly chosen. Also on "new python project", "start a
+  project", "scaffold a python app", "let's start coding" right after a design
+  discussion. Skip when working in an existing project, adding a feature, or
+  asking general Python questions. Covers: copier-astral
   template, uv, ruff, pytest (pure, no unittest), Google docstrings, gtm time
   tracking, GitHub private repo, branch protection, feature-branch workflow,
   and project CLAUDE.md.
