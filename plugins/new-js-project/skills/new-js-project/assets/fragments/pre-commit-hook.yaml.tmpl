@@ -1,0 +1,9 @@
+
+  - repo: local
+    hooks:
+      - id: biome
+        name: biome
+        entry: npm --prefix {{dir}} run lint
+        language: system
+        files: ^{{dir}}/.*\.(tsx?|jsx?|json|css)$
+        pass_filenames: false

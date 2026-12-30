@@ -1,0 +1,41 @@
+name: Frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  # The protection of main requires a job with this name. Do not add path filters:
+  # a required job that is skipped blocks the pull request.
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # Codecov signs in through OIDC, so no token is stored
+    defaults:
+      run:
+        working-directory: "{{dir}}"
+    steps:
+      - uses: actions/checkout@{{gh:actions/checkout}}
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@{{gh:actions/setup-node}}
+        with:
+          node-version-file: "{{dir}}/.node-version"
+          cache: npm
+          cache-dependency-path: "{{dir}}/package-lock.json"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - uses: codecov/codecov-action@{{gh:codecov/codecov-action}}
+        with:
+          files: "{{dir}}/coverage/lcov.info"
+          flags: frontend
+          fail_ci_if_error: true
+          # Pull requests from forks get no OIDC token; Codecov accepts those uploads without one.
+          use_oidc: ${{ github.event.pull_request.head.repo.fork != true }}

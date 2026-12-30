@@ -1,0 +1,19 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test } from "vitest";
+import App from "./App";
+
+test("shows the project name", () => {
+  render(<App />);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "{{slug}}",
+  );
+});
+
+test("switches the theme and back", () => {
+  render(<App />);
+  const button = screen.getByRole("button", { name: "Switch theme" });
+  fireEvent.click(button);
+  expect(document.documentElement).toHaveClass("dark");
+  fireEvent.click(button);
+  expect(document.documentElement).not.toHaveClass("dark");
+});

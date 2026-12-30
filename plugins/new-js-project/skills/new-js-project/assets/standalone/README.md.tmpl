@@ -1,0 +1,36 @@
+# {{slug}}
+
+[![Frontend](https://github.com/{{owner}}/{{slug}}/actions/workflows/frontend.yml/badge.svg)](https://github.com/{{owner}}/{{slug}}/actions/workflows/frontend.yml)
+[![codecov](https://codecov.io/gh/{{owner}}/{{slug}}/graph/badge.svg)](https://codecov.io/gh/{{owner}}/{{slug}})
+
+{{description}}
+
+## Requirements
+
+- Node.js {{node}} or newer
+- [pre-commit](https://pre-commit.com), for development
+
+## Install
+
+```bash
+git clone https://github.com/{{owner}}/{{slug}}.git
+cd {{slug}}
+npm ci
+npm run dev   # http://localhost:5173, /api is proxied to http://localhost:8000
+```
+
+## Development
+
+```bash
+pre-commit install   # run the checks on every commit
+npm run format       # fix formatting and simple lint errors
+npm run lint
+npm test
+npm run build
+```
+
+`main` is protected: work on a branch and open a pull request. The `frontend` job must pass.
+
+## License
+
+See [LICENSE](LICENSE).
