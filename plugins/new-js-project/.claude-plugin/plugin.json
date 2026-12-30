@@ -1,7 +1,7 @@
 {
   "name": "new-js-project",
   "version": "0.1.0",
-  "description": "Scaffold a web frontend for a Python backend: Vite + React + TypeScript, Tailwind CSS v4, shadcn/ui, Biome, Vitest, Playwright, and a typed API client generated from the FastAPI OpenAPI schema.",
+  "description": "Add a web frontend to a Python backend: Vite + React + TypeScript, Tailwind CSS v4, shadcn/ui, Biome, Vitest with coverage, Playwright, a CI job with Codecov, and a typed API client generated from the FastAPI OpenAPI schema.",
   "author": {
     "name": "Alexander Burchenko",
     "email": "aabur@mail.ru"
