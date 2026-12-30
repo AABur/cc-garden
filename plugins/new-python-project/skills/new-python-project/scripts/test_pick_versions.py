@@ -3,9 +3,8 @@
 import json
 from datetime import date, datetime, timedelta, timezone
 
-import pytest
-
 import pick_versions as pv
+import pytest
 
 NOW = datetime(2026, 12, 30, tzinfo=timezone.utc)
 
@@ -53,15 +52,11 @@ def pypi_payload(ages, yanked=()):
 def npm_payload(ages, deprecated=()):
     return {
         "versions": {
-            text: {"deprecated": "use another"} if text in deprecated else {}
-            for text in ages
+            text: {"deprecated": "use another"} if text in deprecated else {} for text in ages
         },
         "time": {
             "created": ago(900).isoformat(),
-            **{
-                text: ago(days).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-                for text, days in ages.items()
-            },
+            **{text: ago(days).strftime("%Y-%m-%dT%H:%M:%S.000Z") for text, days in ages.items()},
         },
     }
 
@@ -137,17 +132,13 @@ def test_choose_reports_unknown_line():
 
 
 def test_parse_pypi_skips_prereleases_yanked_and_empty():
-    payload = pypi_payload(
-        {"1.0.0": 90, "1.1.0rc1": 60, "1.1": 30, "1.2.0": 20}, yanked=("1.2.0",)
-    )
+    payload = pypi_payload({"1.0.0": 90, "1.1.0rc1": 60, "1.1": 30, "1.2.0": 20}, yanked=("1.2.0",))
     payload["releases"]["1.3.0"] = []
     assert [release.text for release in pv.parse_pypi(payload)] == ["1.0.0", "1.1"]
 
 
 def test_parse_npm_skips_deprecated_and_prereleases():
-    payload = npm_payload(
-        {"1.0.0": 90, "1.1.0": 60, "2.0.0-beta.1": 30}, deprecated=("1.1.0",)
-    )
+    payload = npm_payload({"1.0.0": 90, "1.1.0": 60, "2.0.0-beta.1": 30}, deprecated=("1.1.0",))
     assert [release.text for release in pv.parse_npm(payload)] == ["1.0.0"]
 
 
@@ -181,15 +172,11 @@ def test_parse_github_skips_drafts_and_prereleases_and_keeps_tag():
         },
     ]
     parsed = pv.parse_github(payload)
-    assert [(release.text, release.version) for release in parsed] == [
-        ("v6.1.0", (6, 1, 0))
-    ]
+    assert [(release.text, release.version) for release in parsed] == [("v6.1.0", (6, 1, 0))]
 
 
 def test_choose_runtime_python():
-    assert (
-        pv.choose_runtime(PYTHON_CYCLES, date(2026, 12, 30), lts_only=False) == "3.13"
-    )
+    assert pv.choose_runtime(PYTHON_CYCLES, date(2026, 12, 30), lts_only=False) == "3.13"
 
 
 def test_choose_runtime_python_day_before_bugfix_phase_ends():
@@ -205,10 +192,11 @@ def test_choose_runtime_ignores_end_of_life_lines():
         pv.choose_runtime(PYTHON_CYCLES[-1:], date(2026, 12, 30), lts_only=False)
 
 
-def test_resolve_mixes_sources(registry, monkeypatch):
+def test_resolve_mixes_sources(registry):
     registry["/pypi/ruff/json"] = pypi_payload({"0.16.10": 60, "0.17.8": 20})
     registry["/@biomejs%2Fbiome"] = npm_payload({"2.5.15": 60, "2.6.12": 20})
-    registry["/python.json"] = PYTHON_CYCLES
+    undated = {"cycle": "3.16", "support": True, "eol": False, "lts": False}
+    registry["/python.json"] = [undated, *PYTHON_CYCLES]
     picks = pv.resolve(["python", "pypi:ruff", "npm:@biomejs/biome"], NOW)
     assert {spec: pick.chosen for spec, pick in picks.items()} == {
         "python": "3.13",
@@ -246,10 +234,12 @@ def test_resolve_names_the_failing_spec(registry):
         pv.resolve(["pypi:ruff", "pypi:no-such-package"], NOW)
 
 
+@pytest.mark.usefixtures("registry")
 @pytest.mark.parametrize(
-    "spec", ["ruff", "pip:ruff", "pypi:", "gh:checkout", "pypi:ruff=latest"]
+    "spec",
+    ["ruff", "pip:ruff", "pypi:", "pypi:a/b", "gh:checkout", "pypi:ruff=latest", "pypi:ruff="],
 )
-def test_resolve_rejects_malformed_spec(registry, spec):
+def test_resolve_rejects_malformed_spec(spec):
     with pytest.raises(pv.PickError, match="spec"):
         pv.resolve([spec], NOW)
 
@@ -304,10 +294,7 @@ def test_rewrite_package_json_pins_direct_dependencies(package_json):
 
 def test_rewrite_package_json_applies_overrides(package_json):
     pv.rewrite_package_json(package_json, ["npm:typescript=6"], NOW)
-    assert (
-        json.loads(package_json.read_text())["devDependencies"]["typescript"]
-        == "~6.0.3"
-    )
+    assert json.loads(package_json.read_text())["devDependencies"]["typescript"] == "~6.0.3"
 
 
 def test_rewrite_package_json_untouched_on_error(package_json, registry):
@@ -336,7 +323,8 @@ def test_main_prints_json_by_default(registry, capsys):
     assert (record["reason"], record["sha"]) == ("previous line", None)
 
 
-def test_main_returns_1_and_prints_reason_on_error(registry, capsys):
+@pytest.mark.usefixtures("registry")
+def test_main_returns_1_and_prints_reason_on_error(capsys):
     assert pv.main(["pypi:ruff"]) == 1
     captured = capsys.readouterr()
     assert captured.out == ""
