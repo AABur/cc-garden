@@ -105,7 +105,7 @@ Run the tests with `python3 -m pytest skills/burn-rate/scripts`.
 
 | id | what it catches |
 |---|---|
-| `causal:tool_output_bloat` | Large tool_result output inflating per-session context |
+| `causal:tool_output_bloat` | Large tool_result text inflating per-session context; images and PDFs are counted separately, not measured |
 | `causal:hook_injection_bloat` | Hook-injected content imposing a recurring context tax (groups by hook_name + hook_event; flags per-turn SessionStart/UserPromptSubmit hooks) |
 | `causal:bash_antipatterns` | Per-command breakdown (grep/find/cat/head/tail/sed/awk), each mapped to its native Claude Code tool (Grep/Glob/Read/Edit) |
 | `causal:repeated_reads` | Same file read 4+ times in a session with large content |

@@ -92,7 +92,8 @@ class CausalEvent:
     command_head: str = ""     # First 80 chars of Bash command only
     file_path: str = ""        # Path for Read/Edit/Write
     is_error: bool = False
-    content_size: int = 0      # len(str(content)) of tool result
+    content_size: int = 0      # characters of text in the tool result or hook output
+    media_count: int = 0       # images and PDFs in the tool result, not part of content_size
     hook_name: str = ""        # e.g. "SessionStart:clear" for hook events
     hook_event: str = ""       # e.g. "SessionStart" for hook events
 
@@ -165,6 +166,26 @@ def _tool_calls(raw: dict, session_id: str) -> list:
             file_path=inp.get("file_path", "") or inp.get("path", "") or "",
         ))
     return events
+
+
+def _tool_output_size(content) -> tuple:
+    """(characters of text, number of images and PDFs) in a tool_result's content.
+
+    Media is stored as base64, whose length is unrelated to its token cost, so it is
+    counted instead of measured."""
+    if not isinstance(content, list):
+        return len(str(content or "")), 0
+    chars = media = 0
+    for block in content:
+        block = block if isinstance(block, dict) else {"type": "text", "text": block}
+        source = block.get("source")
+        if isinstance(source, dict) and source.get("type") == "base64":
+            media += 1
+        elif block.get("type") == "text":
+            chars += len(str(block.get("text") or ""))
+        else:
+            chars += len(str(block))
+    return chars, media
 
 
 def build_session_from_records(session_id: str, records: list,
@@ -242,7 +263,7 @@ def build_session_from_records(session_id: str, records: list,
                     # tool_use record not seen (e.g. outside time window) — skip.
                     continue
                 evt.is_error = bool(item.get("is_error", False))
-                evt.content_size = len(str(item.get("content", "")))
+                evt.content_size, evt.media_count = _tool_output_size(item.get("content"))
                 causal_events.append(evt)
 
         elif rec_type == "attachment":

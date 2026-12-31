@@ -118,7 +118,7 @@ into context every turn — is measured as a config-level context-tax signal.
 | `cache:prefix_rewrite_after_pause` | spend | A >5-min pause between turns precedes a large cache-write (prefix rewrite); evidence includes peak-day token concentration |
 | `claude_md:bloat` | spend | CLAUDE.md over ~2k tokens |
 | `config:skill_description_tax` | mixed | Skill/plugin descriptions load every turn (tool-search does not defer them); measures that per-turn description tax |
-| `causal:tool_output_bloat` | causal | Large tool_result output inflating per-session context |
+| `causal:tool_output_bloat` | causal | Large tool_result text inflating per-session context; images and PDFs are counted separately, not measured |
 | `causal:hook_injection_bloat` | causal | Hook-injected content imposing a recurring context tax (groups by hook_name + hook_event; flags per-turn SessionStart/UserPromptSubmit hooks) |
 | `causal:bash_antipatterns` | causal | Per-command breakdown (grep/find/cat/head/tail/sed/awk), each mapped to its native Claude Code tool (Grep/Glob/Read/Edit) |
 | `causal:repeated_reads` | causal | Same file read 4+ times in a session with large content |
