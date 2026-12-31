@@ -8,6 +8,7 @@ Because subagent work is inherently active parallel workload, findings are alway
 """
 from __future__ import annotations
 from . import Leak
+from ._routing import compare_with, rounded
 
 OUTPUT_THRESHOLD = 1000
 # Lower threshold than interactive (fan-out work has more variance per-session)
@@ -29,39 +30,24 @@ def detect(sessions, causal_events, config, pricing) -> list:
     if len(simple) < MIN_TURNS:
         return []
 
-    opus_cost = sonnet_cost = 0.0
-    tokens = 0
-    for t in simple:
-        b = pricing.TokenBreakdown(
-            input_tokens=t.usage.input_tokens,
-            output_tokens=t.usage.output_tokens,
-            cache_write_5m_tokens=t.usage.cache_write_5m_tokens,
-            cache_write_1h_tokens=t.usage.cache_write_1h_tokens,
-            cache_read_tokens=t.usage.cache_read_tokens,
-        )
-        opus_cost += pricing.estimate_cost(b, t.model)
-        sonnet_cost += pricing.estimate_cost(b, "claude-sonnet-4-6")
-        tokens += b.total
-
-    savings = opus_cost - sonnet_cost
-    severity = "suggestion"
-
+    cost = compare_with("sonnet", simple, pricing)
     return [Leak(
         id="model_routing:subagent_opus_simple",
         title="Short Opus turns in subagent/fan-out work",
-        severity=severity,
+        severity="suggestion",
         category="model",
         basis="spend",
         overlap_group="model_routing",
         additive=False,
         evidence=[
             f"{len(simple)} short Opus turns in sidechain/background sessions",
-            f"Opus cost: ${opus_cost:.2f}/week, Sonnet cost: ${sonnet_cost:.2f}/week",
+            *cost.evidence(),
             "This appears to be active parallel workload, not automatically a leak",
-            f"Estimated model-routing opportunity: {tokens:,} tokens/week",
+            f"Estimated model-routing opportunity: {cost.tokens:,} tokens/week",
         ],
-        est_weekly_tokens=tokens,
-        est_weekly_cost_usd=round(opus_cost, 4),
-        est_weekly_savings_usd=round(savings, 4),
+        est_weekly_tokens=cost.tokens,
+        est_weekly_cost_usd=rounded(cost.current_usd, 4),
+        est_weekly_savings_usd=rounded(cost.savings_usd, 4),
+        reference_model=cost.reference_model,
         fix_action="Consider routing short worker turns to Sonnet; verify outputs are correct before switching",
     )]

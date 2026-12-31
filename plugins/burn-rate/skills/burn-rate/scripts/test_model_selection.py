@@ -41,5 +41,33 @@ class TestModelSelection(unittest.TestCase):
         self.assertEqual(model_selection.detect([self._sess(turns)], [], None, pricing), [])
 
 
+class TestUnpricedAndReference(unittest.TestCase):
+    def _detect(self, *models):
+        turns = []
+        for model in models:
+            for _ in range(40):
+                turn = _opus(50)
+                turn.model = model
+                turns.append(turn)
+        return model_selection.detect([Session(session_id="s", cwd="/tmp/p", turns=turns)], [], None, pricing)[0]
+
+    def test_savings_are_positive_for_current_models(self):
+        leak = self._detect("claude-opus-5-6")
+        self.assertGreater(leak.est_weekly_cost_usd, 0)
+        self.assertGreater(leak.est_weekly_savings_usd, 0)
+        self.assertEqual(leak.reference_model, pricing.comparison_model("sonnet"))
+
+    def test_unpriced_opus_reports_no_dollars_instead_of_negative_savings(self):
+        leak = self._detect("claude-opus-99")
+        self.assertIsNone(leak.est_weekly_cost_usd)
+        self.assertIsNone(leak.est_weekly_savings_usd)
+        self.assertGreater(leak.est_weekly_tokens, 0)
+        self.assertIn("40 turns have no known price", " ".join(leak.evidence))
+
+    def test_mixed_turns_price_only_the_known_ones(self):
+        mixed = self._detect("claude-opus-5-6", "claude-opus-99")
+        self.assertAlmostEqual(mixed.est_weekly_cost_usd, self._detect("claude-opus-5-6").est_weekly_cost_usd)
+
+
 if __name__ == "__main__":
     unittest.main()

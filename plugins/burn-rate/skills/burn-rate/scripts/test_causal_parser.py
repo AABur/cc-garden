@@ -4,12 +4,20 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import jsonl_parser as jp  # noqa: E402
+
+
+def _stamp_recent(*records):
+    """Give records a timestamp inside parse_all's window, whatever today's date is."""
+    recent = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    for record in records:
+        record["timestamp"] = recent
 
 
 def _make_assistant_with_tool_use(tool_use_id, tool_name, tool_input,
@@ -210,6 +218,7 @@ class TestHookAttachmentExtraction(unittest.TestCase):
         hook_rec = _make_hook_attachment(
             "SessionStart:clear", "SessionStart", "=== HANDOFF ==="
         )
+        _stamp_recent(assistant_rec, hook_rec)
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "s1.jsonl"
             lines = [json.dumps(assistant_rec), json.dumps(hook_rec)]
@@ -324,6 +333,7 @@ class TestCausalEventExtraction(unittest.TestCase):
                 },
             },
         }
+        _stamp_recent(full_assistant, assistant_rec, user_rec)
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "s1.jsonl"
             lines = [

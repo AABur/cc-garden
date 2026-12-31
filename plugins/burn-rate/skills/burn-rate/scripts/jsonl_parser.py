@@ -9,6 +9,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
+from log_schema import SchemaObservation
+
 
 @dataclass
 class Usage:
@@ -38,6 +40,8 @@ class Turn:
     session_kind: Optional[str] = None
     api_error_status: Optional[str] = None
     service_tier: Optional[str] = None
+    speed: Optional[str] = None
+    inference_geo: Optional[str] = None
     attribution_skill: Optional[str] = None
     attribution_plugin: Optional[str] = None
     attribution_mcp: Optional[str] = None
@@ -78,6 +82,7 @@ class ParseStats:
     user_tool_events: int = 0
     hook_events: int = 0
     total_parsed_events: int = 0
+    schema: SchemaObservation = field(default_factory=SchemaObservation)
 
 
 @dataclass
@@ -147,6 +152,7 @@ def parse_turn(raw: dict) -> Optional[Turn]:
         is_sidechain=bool(raw.get("isSidechain", False)),
         session_kind=raw.get("sessionKind"), api_error_status=raw.get("apiErrorStatus"),
         service_tier=u.get("service_tier"),
+        speed=u.get("speed"), inference_geo=u.get("inference_geo"),
         attribution_skill=raw.get("attributionSkill"),
         attribution_plugin=raw.get("attributionPlugin"),
         attribution_mcp=raw.get("attributionMcpServer"),
@@ -155,15 +161,19 @@ def parse_turn(raw: dict) -> Optional[Turn]:
     )
 
 
-def build_session_from_records(session_id: str, records: list) -> tuple:
+def build_session_from_records(session_id: str, records: list,
+                               seen: Optional[set] = None) -> tuple:
     """Return (session, causal_events, stats) built from records.
+
+    `seen` holds the dedup keys already counted. Share one set across files to count a
+    reply once when a resumed session copies it into a new transcript.
 
     causal_events is a list of CausalEvent, linking tool_use inputs (from
     assistant records) with tool_result outputs (from user records).
     """
     sess = Session(session_id=session_id)
     stats = ParseStats()
-    seen = set()
+    seen = set() if seen is None else seen
     # Partial CausalEvents keyed by tool_use_id, populated from assistant records.
     pending: dict[str, CausalEvent] = {}
     causal_events: list[CausalEvent] = []
@@ -280,7 +290,8 @@ def build_session_from_records(session_id: str, records: list) -> tuple:
     return sess, causal_events, stats
 
 
-def parse_session_file(path: Path, since: Optional[datetime]) -> tuple:
+def parse_session_file(path: Path, since: Optional[datetime],
+                       seen: Optional[set] = None) -> tuple:
     """Return (session, causal_events, stats, bad_lines).
 
     bad_lines counts JSON lines that failed to parse — surfaced upstream so a
@@ -290,6 +301,7 @@ def parse_session_file(path: Path, since: Optional[datetime]) -> tuple:
     """
     records = []
     bad_lines = 0
+    schema = SchemaObservation()
     with path.open("r", encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
@@ -303,12 +315,16 @@ def parse_session_file(path: Path, since: Optional[datetime]) -> tuple:
             if not isinstance(raw, dict):
                 bad_lines += 1
                 continue
-            if since is not None:
-                ts = _ts(raw.get("timestamp"))
-                if not ts or ts < since:
-                    continue
+            ts = _ts(raw.get("timestamp"))
+            if since is not None and ts and ts < since:
+                continue
+            # Many record types carry no timestamp; they still tell us about the format.
+            schema.observe(raw)
+            if since is not None and not ts:
+                continue
             records.append(raw)
-    sess, causal_events, stats = build_session_from_records(path.stem, records)
+    sess, causal_events, stats = build_session_from_records(path.stem, records, seen)
+    stats.schema = schema
     return sess, causal_events, stats, bad_lines
 
 
@@ -328,11 +344,20 @@ def parse_all(projects_dir: Path = Path.home() / ".claude" / "projects",
     cutoff = since.timestamp()
     sessions, all_causal_events, errors = [], [], []
     aggregate = ParseStats()
+    recent = []
     for p in projects_dir.rglob("*.jsonl"):
         try:
-            if p.stat().st_mtime < cutoff:
-                continue
-            sess, causal_events, stats, bad_lines = parse_session_file(p, since=since)
+            mtime = p.stat().st_mtime
+        except OSError as e:
+            errors.append(f"{p.name}: {type(e).__name__}")
+            continue
+        if mtime >= cutoff:
+            recent.append((mtime, p))
+    seen: set = set()
+    # Oldest file first, so a copied reply stays with the session that produced it.
+    for _mtime, p in sorted(recent):
+        try:
+            sess, causal_events, stats, bad_lines = parse_session_file(p, since=since, seen=seen)
             aggregate.raw_assistant_records += stats.raw_assistant_records
             aggregate.deduped_assistant_requests += stats.deduped_assistant_requests
             aggregate.duplicates_removed += stats.duplicates_removed
@@ -340,6 +365,7 @@ def parse_all(projects_dir: Path = Path.home() / ".claude" / "projects",
             aggregate.user_tool_events += stats.user_tool_events
             aggregate.hook_events += stats.hook_events
             aggregate.total_parsed_events += stats.total_parsed_events
+            aggregate.schema.merge(stats.schema)
             all_causal_events.extend(causal_events)
             if bad_lines:
                 errors.append(f"{p.name}: {bad_lines} unparseable line(s)")

@@ -2,6 +2,7 @@
 import json
 import sys
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -30,6 +31,16 @@ class TestCcusage(unittest.TestCase):
             data, err = ccusage.run_daily(days=7)
         self.assertIsNone(data)
         self.assertIn("parse", err.lower())
+
+
+class TestCommand(unittest.TestCase):
+    def test_asks_for_claude_code_only_with_local_dates(self):
+        with mock.patch.object(ccusage, "_run", return_value=(0, "{}", "")) as run:
+            ccusage.run_daily(days=7)
+        today = datetime.now().astimezone()
+        self.assertEqual(run.call_args[0][0][:4], [
+            "claude", "daily",
+            f"--since={today - timedelta(days=7):%Y%m%d}", f"--until={today:%Y%m%d}"])
 
 
 if __name__ == "__main__":

@@ -1,8 +1,10 @@
 # ccusage.py
 """Thin wrapper around the ccusage CLI for the spend baseline.
 
-Runs in online `auto` mode (fresh LiteLLM prices + dedup). Best-effort: if Node
-or ccusage is missing, returns (None, error) and the audit proceeds without it.
+Runs `ccusage claude daily` (Claude Code only, no other agents) in online `auto` mode
+(fresh LiteLLM prices + dedup). Best-effort: if Node or ccusage is missing, returns
+(None, error) and the audit proceeds without it. ccusage groups by local calendar day,
+so the window is given in local dates.
 
 Binary detection: if `ccusage` is on PATH it is called directly; otherwise
 falls back to `npx -y ccusage@<version>` so Node-only installs still work.
@@ -12,9 +14,9 @@ import json
 import os
 import shutil
 import subprocess
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
-_CCUSAGE_VERSION = os.environ.get("CCUSAGE_VERSION", "20.0.11")
+_CCUSAGE_VERSION = os.environ.get("CCUSAGE_VERSION", "20.0.51")
 
 
 def _run(args: list, timeout: int = 25) -> tuple:
@@ -33,10 +35,10 @@ def _run(args: list, timeout: int = 25) -> tuple:
 
 
 def run_daily(days: int = 7, timeout: int = 25) -> tuple:
-    now = datetime.now(timezone.utc)
+    now = datetime.now().astimezone()
     since = (now - timedelta(days=days)).strftime("%Y%m%d")
     until = now.strftime("%Y%m%d")
-    rc, out, err = _run(["daily", f"--since={since}", f"--until={until}", "--json"], timeout=timeout)
+    rc, out, err = _run(["claude", "daily", f"--since={since}", f"--until={until}", "--json"], timeout=timeout)
     if rc != 0:
         return None, f"ccusage unavailable: {(err or 'failed').strip()}"
     try:
