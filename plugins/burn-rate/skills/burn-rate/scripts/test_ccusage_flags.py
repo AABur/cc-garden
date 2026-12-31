@@ -91,14 +91,14 @@ class TestAuditSkipCcusageFlag(unittest.TestCase):
         self.assertIn("status", result["reconciliation"])
         self.assertEqual(result["reconciliation"]["status"], "failed")
 
-    def test_audit_reconciliation_matched_when_ccusage_succeeds(self):
-        """reconciliation.status == 'matched' when ccusage returns data without error."""
+    def test_audit_reconciliation_needs_an_actual_comparison(self):
+        """An answer from ccusage alone is not a match: there must be closed days to compare."""
         fake_data = {"daily": [{"date": "2026-06-10", "totalCost": 1.0}]}
         with mock.patch("audit.jsonl_parser.parse_all", return_value=_empty_parse()), \
              mock.patch("audit.ccusage.run_daily", return_value=(fake_data, None)), \
              mock.patch("audit.config_inspector.build_snapshot", return_value=_mock_config()):
             result = audit.run_audit(days=7)
-        self.assertEqual(result["reconciliation"]["status"], "matched")
+        self.assertEqual(result["reconciliation"]["status"], "not_compared")
 
     def test_audit_ccusage_timeout_forwarded(self):
         """ccusage_timeout kwarg in run_audit is forwarded to ccusage.run_daily."""

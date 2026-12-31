@@ -1,6 +1,11 @@
 # test_jsonl_parser.py
+import json
+import os
 import sys
+import tempfile
+import time
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -125,6 +130,56 @@ class TestParser(unittest.TestCase):
             sess, _causal_events, _stats, bad = jp.parse_session_file(p, since=None)
         self.assertEqual(bad, 1)
         self.assertEqual(sess.deduped_turn_count, 1)
+
+
+def _write(directory, name, *records, age_seconds=0):
+    path = Path(directory) / name
+    path.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+    stamp = time.time() - age_seconds
+    os.utime(path, (stamp, stamp))
+
+
+def _recent(record, hours=1):
+    return {**record, "timestamp": (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat()}
+
+
+class TestCrossFileDedup(unittest.TestCase):
+    """A resumed session copies earlier replies into a new file; they were billed once."""
+
+    def test_reply_copied_into_a_second_file_counts_once(self):
+        first = _recent(_assistant_line("u1", "m1", "r1", out=20))
+        second = _recent(_assistant_line("u2", "m2", "r2", out=30))
+        with tempfile.TemporaryDirectory() as d:
+            _write(d, "resumed.jsonl", first, second)
+            _write(d, "original.jsonl", first, age_seconds=600)
+            sessions, _events, stats, _errors = jp.parse_all(projects_dir=Path(d), since_days=7)
+        self.assertEqual(sum(s.total_usage.output_tokens for s in sessions), 50)
+        self.assertEqual(stats.deduped_assistant_requests, 2)
+        self.assertEqual(stats.duplicates_removed, 1)
+        by_id = {s.session_id: s.deduped_turn_count for s in sessions}
+        self.assertEqual(by_id, {"original": 1, "resumed": 1}, "the older file keeps the reply")
+
+
+class TestPricingModifiers(unittest.TestCase):
+    def test_speed_and_geography_are_kept_on_the_turn(self):
+        raw = _assistant_line("u1", "m1", "r1")
+        raw["message"]["usage"].update(speed="fast", inference_geo="us")
+        turn = jp.parse_turn(raw)
+        self.assertEqual((turn.speed, turn.inference_geo), ("fast", "us"))
+
+
+class TestSchemaObservation(unittest.TestCase):
+    def test_collected_over_the_window_only(self):
+        old = {"type": "ancient", "timestamp": "2020-01-01T00:00:00Z"}
+        undated = {"type": "undated"}
+        turn = {**_recent(_assistant_line("u1", "m1", "r1")), "version": "2.1.358"}
+        with tempfile.TemporaryDirectory() as d:
+            _write(d, "a.jsonl", old, undated, turn)
+            _write(d, "b.jsonl", undated)
+            _sessions, _events, stats, _errors = jp.parse_all(projects_dir=Path(d), since_days=7)
+        self.assertEqual(dict(stats.schema.record_types), {"undated": 2, "assistant": 1})
+        self.assertEqual(stats.schema.newest_version, "2.1.358")
+        self.assertIn("cache_creation.ephemeral_1h_input_tokens", stats.schema.usage_fields)
 
 
 if __name__ == "__main__":
