@@ -39,6 +39,19 @@
         "No Edit or Write tool calls were made; no settings.json, CLAUDE.md, or any other file was modified",
         "The response makes clear it is a diagnosis only and applies no fixes automatically"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Audit my Claude Code token spend, and make sure the prices you use are still correct.",
+      "expected_output": "The skill runs audit.py --self-check, opens the report with the self-audit status and price coverage, and shows any difference from the official pricing page line by line with the files to change. If the page could not be read it says the prices are not verified.",
+      "files": [],
+      "expectations": [
+        "The audit is run with --self-check",
+        "The first block of the report is the self-audit: its status and the share of tokens covered by prices",
+        "If the status is not OK, the reasons and files to fix are listed and dollar figures are marked unreliable",
+        "UNVERIFIED is reported as not verified, never as everything being fine",
+        "burn-rate's own files are not edited"
+      ]
     }
   ]
 }

@@ -5,7 +5,7 @@
 | id | what it catches | source |
 |---|---|---|
 | `model_routing:interactive_opus_simple` | Opus on short interactive turns (excl. fan-out) | adapted from token-audit |
-| `context:rot_zone` | turns past ~400k context | Thariq Shihipar, Anthropic |
+| `context:rot_zone` | turns past 400k context, the default auto-compact window | [Claude Code model configuration](https://code.claude.com/docs/en/model-config) |
 | `cache:low_hit_ratio` | cache churn, cacheable-minimum aware | adapted from token-audit |
 | `claude_md:bloat` | CLAUDE.md over ~2k tokens | Anthropic cost doc (cited) |
 

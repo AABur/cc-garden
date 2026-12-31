@@ -3,7 +3,8 @@ name: burn-rate
 description: >-
   Audit Claude Code token spend, read-only, and rank where tokens are leaking.
   Deduplicated transcript analysis with skill/plugin/MCP/agent attribution,
-  current 2026 pricing, ccusage baseline, and concrete fixes — no config is ever
+  exact per-model pricing, ccusage baseline, a self-audit that says when its own
+  prices or log format are outdated, and concrete fixes — no config is ever
   modified and burn-rate writes no output files.
 
   Use when the user asks to audit token usage, find token leaks, understand why
@@ -26,8 +27,40 @@ disallowed-tools: Edit Write
 
 Find where Claude Code tokens are leaking — and what to fix first. Read-only:
 no settings, CLAUDE.md, hooks, or skills are modified, and burn-rate writes no
-output files. All analysis is local; the only network call is the optional
-`ccusage` baseline (which may create npm cache entries).
+output files. All analysis is local and nothing from the transcripts leaves the
+machine. There are two external calls, and `--offline` disables both:
+
+- the optional `ccusage` baseline (via `npx`, which may create npm cache entries);
+- one GET of the public [Claude pricing page](https://platform.claude.com/docs/en/about-claude/pricing),
+  made only when the self-audit sees a sign of staleness or `--self-check` is given.
+
+## Self-audit
+
+Every run first checks whether burn-rate itself is still current. The result is the
+first JSON field, `self_audit`, and must be the first block of the report.
+
+| Status | Meaning |
+|---|---|
+| `OK` | No sign of staleness, or every sign was checked and is harmless (see `notes`) |
+| `STALE` | Something lags behind, but the numbers in this report do not depend on it |
+| `UNVERIFIED` | A sign fired and the official page could not be read, so it is unknown whether the prices are right |
+| `NEEDS_FIX` | The numbers in this report are affected |
+
+Signs, all checked without a network:
+
+| Check | Sign |
+|---|---|
+| `unpriced_models` | A model (or its speed/region) has no price. Its cost is `null`, never 0 |
+| `snapshot_age` | The price snapshot is older than 30 days |
+| `ccusage_divergence` | Local estimate and ccusage differ by more than 2% and $0.10 for a model on closed days. Needs the ccusage baseline, otherwise `not_checked` |
+| `log_format` | Unfamiliar record types, usage fields or usage values, or missing usage fields |
+| `claude_code_version` | Logs come from a newer Claude Code than the one burn-rate was tested on |
+| `reference_models` | Detectors compare against a model that is no longer the newest of its line |
+
+Any sign triggers the online check, which compares local prices and the model list with
+the official page line by line. A failed request gives `UNVERIFIED`, never `OK`.
+
+burn-rate never edits itself. `files_to_fix` names what a maintainer has to change.
 
 ## What it measures
 
@@ -57,16 +90,20 @@ into context every turn — is measured as a config-level context-tax signal.
 | `--days N` | 7 | Look-back window in days |
 | `--skip-ccusage` | off | Skip the `ccusage` baseline entirely |
 | `--ccusage-timeout N` | 25 | Seconds to wait for `npx ccusage` before aborting |
+| `--self-check` | off | Compare prices and models with the official page even if nothing looks stale |
+| `--offline` | off | Make no external calls: no ccusage, no pricing page. Cannot be combined with `--self-check` |
 
 ## Key output fields
 
 | Field | Description |
 |---|---|
+| `self_audit` | Always first: `status`, `reasons`, `files_to_fix`, `notes`, `checks`, `online_check.diff`, `price_coverage`, `dollar_estimates.reliable` |
+| `spend_estimate` | Local cost per model and `priced_token_pct`, the share of tokens with a known price. `cost_usd: null` means unpriced |
 | `accounting_basis` | Local deduplication stats: raw vs deduped records, sidechain count, event totals. `hook_events` is now populated — hook injections are parsed from the transcript and counted here. |
 | `opportunity_ranking` | Ranked list of findings by `rank_signal_cost_usd` (descending). Not additive — entries may overlap. |
 | `total_savings.status` | Always `"not_reported"` because ranking scopes overlap; no single total is meaningful |
-| `reconciliation` | `ccusage` comparison status: `matched`, `skipped`, or `failed` |
-| `leaks` | Individual findings, each with a `basis` field (`spend`, `causal`, `workload`, or `mixed`) |
+| `reconciliation` | Per-model comparison with `ccusage` over closed local days: `matched`, `diverged`, `not_compared`, `skipped`, or `failed` |
+| `leaks` | Individual findings, each with a `basis` field (`spend`, `causal`, `workload`, or `mixed`) and `dollars_reliable` |
 | `bottlenecks` | Top consumers by skill / plugin / agent / session-kind (Pareto attribution) |
 
 ## Detectors
@@ -75,7 +112,7 @@ into context every turn — is measured as a config-level context-tax signal.
 |---|---|---|
 | `model_routing:interactive_opus_simple` | spend | Opus on short interactive turns (excludes fan-out) |
 | `model_routing:subagent_opus_simple` | spend | Opus on short background/subagent turns |
-| `context:rot_zone` | spend | Turns past ~400k context |
+| `context:rot_zone` | spend | Turns past 400k context, the default auto-compact window: it was raised, is off, or the session was resumed past it |
 | `cache:low_hit_ratio` | spend | Cache churn, cacheable-minimum aware |
 | `cache:prefix_rewrite_after_pause` | spend | A >5-min pause between turns precedes a large cache-write (prefix rewrite); evidence includes peak-day token concentration |
 | `claude_md:bloat` | spend | CLAUDE.md over ~2k tokens |
@@ -102,6 +139,8 @@ and run that path. Pass `--days N` to change the window (default 7).
 
 To skip the ccusage baseline: `--skip-ccusage`.
 To set a custom timeout: `--ccusage-timeout 30`.
+To verify prices against the official page: `--self-check`.
+To forbid any external call: `--offline`.
 
 ### Step 2: Narrate the JSON as a report
 
@@ -110,8 +149,14 @@ Parse the JSON and write a tight report in the user's conversation language
 technical terms like ccusage, /compact, CLAUDE.md, MCP untranslated).
 
 Sections:
+0. **Self-audit** — always first, from `self_audit`. Give the status and
+   `price_coverage.priced_token_pct`. If the status is not `OK`, list each reason with
+   the files to change, show every `online_check.diff` line, and say that the dollar
+   estimates are unreliable; repeat that mark next to every dollar figure below. For
+   `UNVERIFIED` say "not verified", never "fine". If the status is `OK`, one line is
+   enough, plus any `notes`. Never edit the named files yourself.
 1. **Spend summary** — from `ccusage` (total, by model, trend). If `ccusage_error`
-   is set, say so and proceed with token counts only. If `parser_errors` is
+   is set, say so and use the local `spend_estimate` instead. If `parser_errors` is
    non-empty, warn that some transcripts were skipped or partially unreadable, so
    the totals below may be incomplete.
 2. **Where to look first (Pareto)** — from `bottlenecks`: top skills / plugins /
@@ -144,4 +189,7 @@ is explicitly not a token/cost savings claim.
 
 - Never edits settings.json, CLAUDE.md, hooks, or skills.
 - Never writes the report or any output file — chat output only.
-- No network calls except the optional `ccusage` baseline (may write npm cache).
+- Never fixes itself: the self-audit reports which files need a change.
+- Sends nothing from the transcripts anywhere. The only external calls are the optional
+  `ccusage` baseline (may write npm cache) and a GET of the public pricing page when the
+  self-audit needs it; `--offline` disables both.
