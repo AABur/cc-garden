@@ -6,6 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from detectors import tool_output_bloat  # noqa: E402
 from jsonl_parser import CausalEvent  # noqa: E402
 
 
@@ -75,6 +76,19 @@ class TestToolOutputBloat(unittest.TestCase):
         leaks = tool_output_bloat.detect([], events, None, None)
         # s4 has no tool_result events -> only 3 sessions qualify -> should flag
         self.assertEqual(len(leaks), 1)
+
+
+class TestMediaEvidence(unittest.TestCase):
+    def _evidence(self, media_count):
+        events = [_ev(f"sess{i}", 60_000) for i in range(3)]
+        events[0].media_count = media_count
+        return " ".join(tool_output_bloat.detect([], events, None, None)[0].evidence)
+
+    def test_images_get_their_own_line(self):
+        self.assertIn("7 images or PDFs", self._evidence(7))
+
+    def test_no_line_without_images(self):
+        self.assertNotIn("images", self._evidence(0))
 
 
 if __name__ == "__main__":

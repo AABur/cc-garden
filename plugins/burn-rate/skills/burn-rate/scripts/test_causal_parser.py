@@ -408,5 +408,39 @@ class TestReplySplitOverRecords(unittest.TestCase):
         self.assertEqual(events, [])
 
 
+class TestToolOutputSize(unittest.TestCase):
+    """Size means text. An image's base64 length says nothing about its token cost."""
+
+    def _event(self, content):
+        records = [_make_assistant_with_tool_use("toolu_1", "Read", {"file_path": "/tmp/x"}),
+                   _make_user_with_tool_result("toolu_1", content)]
+        _sess, events, _stats = jp.build_session_from_records("s1", records)
+        return events[0].content_size, events[0].media_count
+
+    def _media(self, kind, media_type):
+        return {"type": kind, "source": {"type": "base64", "media_type": media_type, "data": "A" * 50_000}}
+
+    def test_plain_text(self):
+        self.assertEqual(self._event("a\nb"), (3, 0))
+
+    def test_text_blocks_count_their_text_only(self):
+        self.assertEqual(self._event([{"type": "text", "text": "a\nb"}, {"type": "text", "text": "cd"}]), (5, 0))
+
+    def test_images_and_pdfs_are_counted_not_measured(self):
+        content = [{"type": "text", "text": "two files"}, self._media("image", "image/png"),
+                   self._media("document", "application/pdf")]
+        self.assertEqual(self._event(content), (9, 2))
+
+    def test_other_blocks_keep_their_size(self):
+        size, media = self._event([{"type": "tool_reference", "tool_name": "WebSearch"}])
+        self.assertGreater(size, len("WebSearch"))
+        self.assertEqual(media, 0)
+
+    def test_empty_output(self):
+        for content in (None, "", []):
+            with self.subTest(content=content):
+                self.assertEqual(self._event(content), (0, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
