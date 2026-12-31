@@ -67,11 +67,12 @@ burn-rate never edits itself. `files_to_fix` names what a maintainer has to chan
 The audit builds three accounting ledgers from the local transcript store:
 
 - **Spend ledger** — deduplicated assistant-turn usage (`message.id` +
-  `requestId`). This is the primary cost basis. Duplicate records (cached
-  tool-output echoes) are filtered out before pricing.
-- **Causal ledger** — tool, hook, and user events parsed for attribution and
-  workflow diagnosis. Estimates here identify *why* tokens were generated; they
-  are not additive spend.
+  `requestId`). This is the primary cost basis. Claude Code writes each content block
+  of a reply as its own record and repeats the reply's usage in it; that usage is
+  counted once.
+- **Causal ledger** — every tool call of every reply, plus hook and user events,
+  parsed for attribution and workflow diagnosis. Estimates here identify *why* tokens
+  were generated; they are not additive spend.
 - **Workload ledger** — session-level metadata (volume, timing, parallelism)
   used to classify usage patterns.
 

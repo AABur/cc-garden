@@ -1,6 +1,6 @@
 {
   "name": "burn-rate",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Audit Claude Code token spend, read-only, and rank where tokens are leaking. Deduplicated transcript analysis with skill/plugin/MCP/agent attribution, exact per-model pricing, and concrete fixes — no config is ever modified. Every report starts with a self-audit that says when burn-rate's own prices, model list or log format are outdated and which files to fix.",
   "author": {
     "name": "Alexander Burchenko",

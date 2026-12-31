@@ -46,8 +46,6 @@ class Turn:
     attribution_plugin: Optional[str] = None
     attribution_mcp: Optional[str] = None
     attribution_agent: Optional[str] = None
-    tool_calls: list = field(default_factory=list)
-    text_chars: int = 0
 
     @property
     def dedup_key(self) -> tuple:
@@ -136,14 +134,6 @@ def parse_turn(raw: dict) -> Optional[Turn]:
         cache_read_tokens=int(u.get("cache_read_input_tokens", 0) or 0),
         cache_write_5m_tokens=c5, cache_write_1h_tokens=c1,
     )
-    tool_calls, text_chars = [], 0
-    for item in msg.get("content", []) or []:
-        if not isinstance(item, dict):
-            continue
-        if item.get("type") == "tool_use":
-            tool_calls.append(item.get("name", ""))
-        elif item.get("type") == "text":
-            text_chars += len(item.get("text", "") or "")
     return Turn(
         uuid=raw.get("uuid", ""), message_id=msg.get("id", "") or "",
         request_id=raw.get("requestId", "") or "", session_id=raw.get("sessionId", ""),
@@ -157,16 +147,36 @@ def parse_turn(raw: dict) -> Optional[Turn]:
         attribution_plugin=raw.get("attributionPlugin"),
         attribution_mcp=raw.get("attributionMcpServer"),
         attribution_agent=raw.get("attributionAgent"),
-        tool_calls=tool_calls, text_chars=text_chars,
     )
+
+
+def _tool_calls(raw: dict, session_id: str) -> list:
+    """Partial CausalEvents for the tool_use blocks of one assistant record."""
+    events = []
+    for item in raw.get("message", {}).get("content", []) or []:
+        if not isinstance(item, dict) or item.get("type") != "tool_use" or not item.get("id"):
+            continue
+        inp = item.get("input")
+        inp = inp if isinstance(inp, dict) else {}
+        events.append(CausalEvent(
+            tool_use_id=item["id"], session_id=session_id, event_type="tool_result",
+            tool_name=item.get("name", ""),
+            command_head=(inp.get("command", "") or "")[:80],
+            file_path=inp.get("file_path", "") or inp.get("path", "") or "",
+        ))
+    return events
 
 
 def build_session_from_records(session_id: str, records: list,
                                seen: Optional[set] = None) -> tuple:
     """Return (session, causal_events, stats) built from records.
 
-    `seen` holds the dedup keys already counted. Share one set across files to count a
-    reply once when a resumed session copies it into a new transcript.
+    Claude Code writes every content block of a reply as its own record and repeats the
+    reply's full usage in each. So usage is counted once per reply, while tool calls are
+    collected from every record and counted once per tool_use id.
+
+    `seen` holds the reply keys and tool_use ids already counted. Share one set across
+    files to count a reply once when a resumed session copies it into a new transcript.
 
     causal_events is a list of CausalEvent, linking tool_use inputs (from
     assistant records) with tool_result outputs (from user records).
@@ -190,6 +200,10 @@ def build_session_from_records(session_id: str, records: list,
             if turn is None:
                 continue
             parseable_assistant += 1
+            for call in _tool_calls(raw, session_id):
+                if call.tool_use_id not in seen:
+                    seen.add(call.tool_use_id)
+                    pending[call.tool_use_id] = call
             if turn.dedup_key in seen:
                 continue
             seen.add(turn.dedup_key)
@@ -211,33 +225,6 @@ def build_session_from_records(session_id: str, records: list,
                     sess.first_timestamp = turn.timestamp
                 if sess.last_timestamp is None or turn.timestamp > sess.last_timestamp:
                     sess.last_timestamp = turn.timestamp
-
-            # Extract tool_use blocks to build partial CausalEvents.
-            msg = raw.get("message", {})
-            if isinstance(msg, dict):
-                for item in msg.get("content", []) or []:
-                    if not isinstance(item, dict):
-                        continue
-                    if item.get("type") != "tool_use":
-                        continue
-                    tool_id = item.get("id", "")
-                    if not tool_id:
-                        continue
-                    tool_name = item.get("name", "")
-                    inp = item.get("input") or {}
-                    command = inp.get("command", "") if isinstance(inp, dict) else ""
-                    command_head = command[:80] if command else ""
-                    fp = ""
-                    if isinstance(inp, dict):
-                        fp = inp.get("file_path", "") or inp.get("path", "") or ""
-                    pending[tool_id] = CausalEvent(
-                        tool_use_id=tool_id,
-                        session_id=session_id,
-                        event_type="tool_result",
-                        tool_name=tool_name,
-                        command_head=command_head,
-                        file_path=fp,
-                    )
 
         elif rec_type == "user":
             stats.user_tool_events += 1

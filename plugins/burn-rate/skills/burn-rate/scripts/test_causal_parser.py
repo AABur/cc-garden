@@ -350,5 +350,63 @@ class TestCausalEventExtraction(unittest.TestCase):
         self.assertIsInstance(causal_events[0], jp.CausalEvent)
 
 
+
+def _reply_block(block, message_id="m1", request_id="r1"):
+    """One record of a reply. Claude Code writes every content block of a reply as its
+    own record and repeats the reply's ids and full usage in each of them."""
+    record = _make_assistant_with_tool_use("unused", "Read", {})
+    record["requestId"] = request_id
+    record["message"].update(id=message_id, content=[block])
+    return record
+
+
+def _tool_use(tool_use_id, name="Bash", **tool_input):
+    return {"type": "tool_use", "id": tool_use_id, "name": name, "input": tool_input}
+
+
+class TestReplySplitOverRecords(unittest.TestCase):
+    """Only the usage of the extra records is a duplicate; their blocks are not."""
+
+    def _split_reply(self):
+        return [
+            _reply_block({"type": "thinking", "thinking": ""}),
+            _reply_block({"type": "text", "text": "Looking."}),
+            _reply_block(_tool_use("toolu_a", command="grep x file")),
+            _make_user_with_tool_result("toolu_a", "aaaa"),
+            _reply_block(_tool_use("toolu_b", name="Read", file_path="/tmp/b.py")),
+            _make_user_with_tool_result("toolu_b", "bbbbbb"),
+        ]
+
+    def test_every_tool_call_is_linked_to_its_result(self):
+        _sess, events, _stats = jp.build_session_from_records("s1", self._split_reply())
+        self.assertEqual([(e.tool_use_id, e.tool_name, e.content_size) for e in events],
+                         [("toolu_a", "Bash", 4), ("toolu_b", "Read", 6)])
+
+    def test_the_reply_is_still_one_turn_billed_once(self):
+        records = self._split_reply()
+        single = jp.parse_turn(records[0]).usage
+        sess, _events, stats = jp.build_session_from_records("s1", records)
+        self.assertEqual(sess.deduped_turn_count, 1)
+        self.assertEqual(sess.total_usage, single)
+        self.assertEqual((stats.deduped_assistant_requests, stats.duplicates_removed), (1, 3))
+
+    def test_a_repeated_record_adds_nothing(self):
+        records = self._split_reply()
+        sess, events, _stats = jp.build_session_from_records("s1", records + records)
+        self.assertEqual((len(events), sess.deduped_turn_count), (2, 1))
+
+    def test_calls_copied_into_a_resumed_session_count_once(self):
+        seen = set()
+        records = self._split_reply()
+        _s, original, _st = jp.build_session_from_records("original", records, seen)
+        resumed, copied, _st = jp.build_session_from_records("resumed", records, seen)
+        self.assertEqual((len(original), len(copied)), (2, 0))
+        self.assertEqual(resumed.turns, [])
+
+    def test_a_record_without_a_message_is_harmless(self):
+        _sess, events, _stats = jp.build_session_from_records("s1", [{"type": "assistant", "uuid": "u1"}])
+        self.assertEqual(events, [])
+
+
 if __name__ == "__main__":
     unittest.main()
