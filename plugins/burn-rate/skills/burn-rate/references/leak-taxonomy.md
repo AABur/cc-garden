@@ -14,7 +14,7 @@
 | id | ledger | what it catches |
 |---|---|---|
 | `model_routing:subagent_opus_simple` | spend | Opus on short background/subagent turns |
-| `causal:tool_output_bloat` | causal | Large tool_result output inflating per-session context |
+| `causal:tool_output_bloat` | causal | Large tool_result text inflating per-session context; images and PDFs are counted separately, not measured |
 | `causal:hook_injection_bloat` | causal | Hook-injected content imposing a recurring context tax |
 | `causal:bash_antipatterns` | causal | Shell commands known to inflate output |
 | `causal:repeated_reads` | causal | Same file read 4+ times in a session with large content |
