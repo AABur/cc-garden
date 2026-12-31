@@ -33,12 +33,13 @@ class TestCcusage(unittest.TestCase):
         self.assertIn("parse", err.lower())
 
 
-class TestWindow(unittest.TestCase):
-    def test_dates_are_local_like_ccusage_days(self):
+class TestCommand(unittest.TestCase):
+    def test_asks_for_claude_code_only_with_local_dates(self):
         with mock.patch.object(ccusage, "_run", return_value=(0, "{}", "")) as run:
             ccusage.run_daily(days=7)
         today = datetime.now().astimezone()
-        self.assertEqual(run.call_args[0][0][1:3], [
+        self.assertEqual(run.call_args[0][0][:4], [
+            "claude", "daily",
             f"--since={today - timedelta(days=7):%Y%m%d}", f"--until={today:%Y%m%d}"])
 
 
