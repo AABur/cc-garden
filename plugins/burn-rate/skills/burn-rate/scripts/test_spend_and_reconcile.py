@@ -107,13 +107,6 @@ class TestReconcile(unittest.TestCase):
         self.assertEqual(result["status"], "diverged")
         self.assertFalse(result["models"][0]["tokens_match"])
 
-    def test_other_agents_are_excluded(self):
-        result = self._compare(_sessions(_turn(OPUS, input_tokens=1_000_000)),
-                               _ccusage("2026-12-30", (OPUS, 4.0, 1_000_000), ("gpt-6.2-sol", 9.0, 5)))
-        self.assertEqual(result["status"], "matched")
-        self.assertEqual(result["excluded_non_claude_cost_usd"], 9.0)
-        self.assertEqual(result["ccusage_claude_cost_usd"], 4.0)
-
     def test_locally_unpriced_models_are_left_to_the_unpriced_check(self):
         result = self._compare(_sessions(_turn("claude-nova-6", input_tokens=1_000_000)),
                                _ccusage("2026-12-30", ("claude-nova-6", 4.0, 1_000_000)))

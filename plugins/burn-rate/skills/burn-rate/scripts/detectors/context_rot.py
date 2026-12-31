@@ -1,6 +1,13 @@
 # detectors/context_rot.py
-"""Turns past the ~400k context-rot zone (Thariq Shihipar, Anthropic): attention
-degrades and re-feeding is expensive. Counts over-threshold turns and excess tokens."""
+"""Turns past 400k context, the default auto-compact window of Claude Code on 1M models.
+
+By default a session compacts at about 367k, so turns beyond 400k mean the window was
+raised, auto-compaction is off, or the session is one of the documented exceptions
+(resumed past 400k, scheduled tasks). Anthropic calls that default its best trade-off of
+cost and performance: https://code.claude.com/docs/en/model-config
+The docs say recall degrades as context grows ("context rot") but give no exact number,
+so 400k is a settings signal, not a measured quality cliff. It cannot fire on models
+with a 200k window. Counts over-threshold turns and excess tokens."""
 from __future__ import annotations
 from detectors import Leak
 
@@ -32,6 +39,8 @@ def detect(sessions, causal_events, config, pricing) -> list:
         basis="spend", overlap_group="context", additive=False,
         evidence=[f"{over} turns over {ZONE // 1000}k context (peak {peak // 1000}k)",
                   f"~{excess:,} excess tokens re-fed past the threshold",
-                  "Thariq (Anthropic): the model is least intelligent when compacting late"],
+                  "Claude Code auto-compacts near 400k by default, so the window was raised, "
+                  "auto-compact is off, or the session was resumed past it"],
         est_weekly_tokens=excess,
-        fix_action="Compact proactively with a scope hint (`/compact focus on X, drop Y`) or start a new session per task.")]
+        fix_action="Run `/autocompact` to see the current window and `/autocompact auto` to restore the default; "
+                   "compact earlier with a scope hint (`/compact focus on X, drop Y`) or start a new session per task.")]

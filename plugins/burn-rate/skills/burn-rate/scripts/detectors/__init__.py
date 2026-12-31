@@ -32,10 +32,12 @@ class Leak:
     overlap_group: str = ""
     evidence: list = field(default_factory=list)
     est_weekly_tokens: int = 0
-    est_weekly_cost_usd: float = 0.0
-    est_weekly_savings_usd: float = 0.0
+    # None means the price is unknown; it must never be shown as 0.
+    est_weekly_cost_usd: float | None = 0.0
+    est_weekly_savings_usd: float | None = 0.0
     fix_action: str = ""
     suggested_action: str = ""
+    reference_model: str = ""  # model the dollar comparison was made against, if any
 
     def __post_init__(self):
         # Enforce the severity contract at construction so a typo in a detector

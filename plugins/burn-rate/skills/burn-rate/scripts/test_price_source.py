@@ -1,5 +1,6 @@
 # test_price_source.py
 """Parsing and comparing the official pricing page. All pages here are handwritten."""
+import http.client
 import sys
 import unittest
 import urllib.error
@@ -149,6 +150,7 @@ class TestFetch(unittest.TestCase):
         failures = [
             urllib.error.URLError("no route"), TimeoutError("timed out"), OSError("reset"),
             urllib.error.HTTPError(self.URL, 503, "unavailable", {}, None),
+            http.client.IncompleteRead(b"half"),
         ]
         for failure in failures:
             with self.subTest(failure=failure), \
